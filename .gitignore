@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets — never commit
+.env
+.env.local
+.env.*.local
+!.env.example
+
+.vercel/
+*.zip
+eval-results.json
+.DS_Store
+Thumbs.db

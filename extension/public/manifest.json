@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Qalm",
+  "version": "0.1.0",
+  "description": "Highlight Arabic on any page and see how every word is built.",
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [
+    { "matches": ["<all_urls>"], "js": ["content.js"], "all_frames": true }
+  ],
+  "side_panel": { "default_path": "sidepanel/index.html" },
+  "action": { "default_title": "Qalm", "default_popup": "popup/index.html" },
+  "options_page": "options/index.html"
+}

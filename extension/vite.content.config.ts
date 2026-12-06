@@ -1,0 +1,18 @@
+import { defineConfig } from "vite";
+import { resolve } from "node:path";
+
+// Content script as one self-contained IIFE file (no imports allowed in content scripts).
+export default defineConfig({
+  publicDir: false,
+  build: {
+    outDir: resolve(import.meta.dirname, "dist"),
+    emptyOutDir: false,
+    target: "es2022",
+    lib: {
+      entry: resolve(import.meta.dirname, "src/content/index.ts"),
+      formats: ["iife"],
+      name: "QalmContent",
+      fileName: () => "content.js",
+    },
+  },
+});

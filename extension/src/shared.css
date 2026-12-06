@@ -1,0 +1,19 @@
+:root {
+  color-scheme: light;
+  --accent: #0f5e5c;
+  --accent-light: #e6f2f1;
+  --text: #1f2937;
+  --font-arabic: "Noto Naskh Arabic", serif;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: var(--text);
+  background: #fff;
+}
+
+.arabic {
+  font-family: var(--font-arabic);
+  font-size: 22px;
+}

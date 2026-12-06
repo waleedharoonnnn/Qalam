@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@theme {
+  --color-accent: #0f5e5c;
+  --color-accent-light: #e6f2f1;
+  --font-arabic: "Noto Naskh Arabic", serif;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: #ffffff;
+  color: #1f2937;
+}
