@@ -1,0 +1,270 @@
+import { z } from "zod";
+
+// ─── Shared enums ────────────────────────────────────────────────────────────
+
+export const STABLE_LANGS = ["en", "ur", "tr", "id", "ms", "fr", "es", "de"] as const;
+export const BETA_LANGS = ["bn", "hi", "fa", "ru", "pt", "it", "nl", "sw", "so", "ha", "uz", "az", "bs", "sq"] as const;
+
+export const Lang = z.enum([...STABLE_LANGS, ...BETA_LANGS]);
+export const Level = z.enum(["beginner", "intermediate", "advanced"]);
+export const ArabicType = z.enum(["msa", "quranic", "auto"]);
+export const Mode = z.enum(["word", "sentence", "reverse"]);
+
+export type Lang = z.infer<typeof Lang>;
+export type Level = z.infer<typeof Level>;
+export type ArabicType = z.infer<typeof ArabicType>;
+export type Mode = z.infer<typeof Mode>;
+
+export const MAX_SELECTION_CHARS = 200;
+export const MAX_CONTEXT_WORDS = 15;
+
+// ─── API requests ────────────────────────────────────────────────────────────
+
+export const InstallId = z.uuid();
+
+const words = (s: string) => s.split(/\s+/).filter(Boolean);
+
+/** Context is trimmed (not rejected) to 15 words each side, nearest the selection. */
+const ContextSide = z.string().max(600);
+export const Context = z
+  .object({ before: ContextSide.default(""), after: ContextSide.default("") })
+  .transform(({ before, after }) => ({
+    before: words(before).slice(-MAX_CONTEXT_WORDS).join(" "),
+    after: words(after).slice(0, MAX_CONTEXT_WORDS).join(" "),
+  }));
+
+const Selection = z.string().trim().min(1).max(MAX_SELECTION_CHARS);
+const ArabicWord = z.string().trim().min(1).max(60);
+
+export const ExplainRequest = z.object({
+  selection: Selection,
+  context: Context.default({ before: "", after: "" }),
+  mode: Mode,
+  level: Level,
+  lang: Lang,
+  arabicType: ArabicType,
+});
+
+export const DetailsRequest = z.object({
+  word: ArabicWord,
+  lang: Lang,
+  level: Level,
+  arabicType: ArabicType,
+});
+
+export const ReportRequest = z.object({
+  word: ArabicWord,
+  answer: z.string().trim().min(1).max(2000),
+  note: z.string().trim().max(500).default(""),
+});
+
+export type ExplainRequest = z.output<typeof ExplainRequest>;
+export type DetailsRequest = z.output<typeof DetailsRequest>;
+export type ReportRequest = z.output<typeof ReportRequest>;
+
+// ─── AI output building blocks ───────────────────────────────────────────────
+
+const Short = z.string().trim().min(1).max(80);
+const Text = z.string().trim().min(1).max(400);
+const OptionalText = z.string().trim().max(400).optional();
+
+/** Arabic base letters ء–غ and ف–ي (excludes tatweel U+0640 and tashkeel). */
+const NOT_ROOT_LETTER = /[^ء-غف-ي]/g;
+
+/** Root as letters. Accepts ["ك","ت","ب"] or "ك ت ب" / "ك-ت-ب"; empty for particles. */
+const Root = z
+  .union([z.array(z.string()), z.string()])
+  .transform((r) => (Array.isArray(r) ? r.join("") : r).replace(NOT_ROOT_LETTER, "").split(""))
+  .pipe(z.array(z.string()).max(5));
+
+const Pattern = z.string().trim().max(40);
+
+// ─── Layer 1 (word mode, reverse mode) ───────────────────────────────────────
+
+const Reading = z.object({ v: Short, t: Short, m: Text });
+
+export const Layer1Compact = z.object({
+  v: Short, // vocalized headword
+  t: Short, // academic transliteration
+  r: Root,
+  p: Pattern, // wazn
+  m: Text, // meaning in context
+  a: z.array(Reading).max(3).default([]), // "also possible" readings
+  n: OptionalText, // note (e.g. classical vs modern meaning)
+});
+
+export const Layer1 = z.object({
+  vocalized: Short,
+  transliteration: Short,
+  root: z.array(z.string()).max(5),
+  pattern: Pattern,
+  meaning: Text,
+  alternatives: z.array(z.object({ vocalized: Short, transliteration: Short, meaning: Text })).max(3),
+  note: OptionalText,
+});
+export type Layer1 = z.infer<typeof Layer1>;
+
+export const Layer1FromAI = Layer1Compact.transform(
+  (c): Layer1 => ({
+    vocalized: c.v,
+    transliteration: c.t,
+    root: c.r,
+    pattern: c.p,
+    meaning: c.m,
+    alternatives: c.a.map((a) => ({ vocalized: a.v, transliteration: a.t, meaning: a.m })),
+    note: c.n || undefined,
+  }),
+);
+
+// ─── Translation of cached facts into another language ───────────────────────
+
+export const TranslationCompact = z.object({
+  m: Text,
+  a: z.array(Text).max(3).default([]), // meanings of alternatives, same order
+  n: OptionalText,
+});
+
+export const Translation = z.object({
+  meaning: Text,
+  alternatives: z.array(Text).max(3),
+  note: OptionalText,
+});
+export type Translation = z.infer<typeof Translation>;
+
+export const TranslationFromAI = TranslationCompact.transform(
+  (c): Translation => ({ meaning: c.m, alternatives: c.a, note: c.n || undefined }),
+);
+
+// ─── Sentence mode ───────────────────────────────────────────────────────────
+
+export const MAX_SENTENCE_WORDS = 30;
+
+export const SentenceCompact = z.object({
+  tr: Text, // natural translation
+  w: z
+    .array(z.object({ s: Short, v: Short, m: Text, r: Root, ro: Short }))
+    .min(1)
+    .max(MAX_SENTENCE_WORDS),
+});
+
+const SentenceWord = z.object({
+  surface: Short,
+  vocalized: Short,
+  meaning: Text,
+  root: z.array(z.string()).max(5),
+  role: Short,
+});
+
+export const Sentence = z.object({
+  translation: Text,
+  words: z.array(SentenceWord).min(1).max(MAX_SENTENCE_WORDS),
+});
+export type Sentence = z.infer<typeof Sentence>;
+
+export const SentenceFromAI = SentenceCompact.transform(
+  (c): Sentence => ({
+    translation: c.tr,
+    words: c.w.map((w) => ({ surface: w.s, vocalized: w.v, meaning: w.m, root: w.r, role: w.ro })),
+  }),
+);
+
+// ─── Details (layers 2 + 3) ──────────────────────────────────────────────────
+
+const POS_NAMES = {
+  n: "noun",
+  v: "verb",
+  adj: "adjective",
+  adv: "adverb",
+  prep: "preposition",
+  pron: "pronoun",
+  part: "particle",
+  name: "proper noun",
+} as const;
+const GENDER_NAMES = { m: "masculine", f: "feminine" } as const;
+const NUMBER_NAMES = { s: "singular", d: "dual", p: "plural" } as const;
+const PERSON_NAMES = { "3ms": "he", "3fs": "she", "1s": "I", "3mp": "they" } as const;
+const VERB_FORMS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
+
+const keys = <T extends Record<string, string>>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
+const values = <T extends Record<string, string>>(o: T) => Object.values(o) as [T[keyof T], ...T[keyof T][]];
+
+export const DetailsCompact = z.object({
+  c: z.array(z.object({ s: Short, g: Short })).max(6), // clitic breakdown chips
+  r: Root,
+  p: Pattern,
+  pm: OptionalText, // pattern meaning
+  pos: z.enum(keys(POS_NAMES)),
+  g: z.enum(keys(GENDER_NAMES)).optional(),
+  nb: z.enum(keys(NUMBER_NAMES)).optional(),
+  pl: Short.optional(), // plural
+  vb: z
+    .object({
+      f: z.enum(VERB_FORMS),
+      pa: Short, // past
+      pr: Short, // present
+      ms: Short, // masdar
+      ap: Short, // active participle
+      tb: z.array(z.object({ p: z.enum(keys(PERSON_NAMES)), v: Short })).max(4), // past table
+    })
+    .optional(),
+  fam: z.array(z.object({ v: Short, t: Short, m: Text })).max(4), // word family
+});
+
+export const Details = z.object({
+  clitics: z.array(z.object({ segment: Short, gloss: Short })).max(6),
+  root: z.array(z.string()).max(5),
+  pattern: Pattern,
+  patternMeaning: OptionalText,
+  pos: z.enum(values(POS_NAMES)),
+  gender: z.enum(values(GENDER_NAMES)).optional(),
+  number: z.enum(values(NUMBER_NAMES)).optional(),
+  plural: Short.optional(),
+  verb: z
+    .object({
+      form: z.enum(VERB_FORMS),
+      past: Short,
+      present: Short,
+      masdar: Short,
+      activeParticiple: Short,
+      table: z.array(z.object({ person: z.enum(values(PERSON_NAMES)), form: Short })).max(4),
+    })
+    .optional(),
+  family: z.array(z.object({ vocalized: Short, transliteration: Short, meaning: Text })).max(4),
+});
+export type Details = z.infer<typeof Details>;
+
+export const DetailsFromAI = DetailsCompact.transform(
+  (c): Details => ({
+    clitics: c.c.map((x) => ({ segment: x.s, gloss: x.g })),
+    root: c.r,
+    pattern: c.p,
+    patternMeaning: c.pm || undefined,
+    pos: POS_NAMES[c.pos],
+    gender: c.g && GENDER_NAMES[c.g],
+    number: c.nb && NUMBER_NAMES[c.nb],
+    plural: c.pl,
+    verb: c.vb && {
+      form: c.vb.f,
+      past: c.vb.pa,
+      present: c.vb.pr,
+      masdar: c.vb.ms,
+      activeParticiple: c.vb.ap,
+      table: c.vb.tb.map((row) => ({ person: PERSON_NAMES[row.p], form: row.v })),
+    },
+    family: c.fam.map((f) => ({ vocalized: f.v, transliteration: f.t, meaning: f.m })),
+  }),
+);
+
+// ─── API responses ───────────────────────────────────────────────────────────
+
+export const ExplainResponse = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("word"), result: Layer1 }),
+  z.object({ mode: z.literal("sentence"), result: Sentence, truncated: z.boolean() }),
+  z.object({ mode: z.literal("reverse"), query: z.string(), result: Layer1 }),
+]);
+export type ExplainResponse = z.infer<typeof ExplainResponse>;
+
+export const ErrorCode = z.enum(["limit", "busy", "invalid", "offline"]);
+export const ErrorResponse = z.object({ code: ErrorCode, message: z.string() });
+export type ErrorCode = z.infer<typeof ErrorCode>;
+export type ErrorResponse = z.infer<typeof ErrorResponse>;
