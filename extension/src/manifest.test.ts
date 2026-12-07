@@ -1,14 +1,25 @@
 import { describe, expect, it } from "vitest";
-import manifest from "../public/manifest.json";
+import { buildManifest } from "./manifest";
 
 describe("manifest", () => {
+  const m = buildManifest("https://qalm.vercel.app", "1.2.3");
+
   it("is MV3 named Qalm with every entry wired up", () => {
-    expect(manifest.manifest_version).toBe(3);
-    expect(manifest.name).toBe("Qalm");
-    expect(manifest.background.service_worker).toBe("background.js");
-    expect(manifest.content_scripts[0]?.js).toEqual(["content.js"]);
-    expect(manifest.side_panel.default_path).toBe("sidepanel/index.html");
-    expect(manifest.action.default_popup).toBe("popup/index.html");
-    expect(manifest.options_page).toBe("options/index.html");
+    expect(m.manifest_version).toBe(3);
+    expect(m.name).toBe("Qalm");
+    expect(m.version).toBe("1.2.3");
+    expect(m.background.service_worker).toBe("background.js");
+    expect(m.content_scripts[0]).toEqual({ matches: ["<all_urls>"], js: ["content.js"], all_frames: true });
+    expect(m.side_panel.default_path).toBe("sidepanel/index.html");
+    expect(m.action.default_popup).toBe("popup/index.html");
+    expect(m.options_page).toBe("options/index.html");
+    expect(m.commands.lookup.suggested_key.default).toBe("Alt+Q");
+  });
+
+  it("asks only for the API origin up front; Groq is optional", () => {
+    expect(m.host_permissions).toEqual(["https://qalm.vercel.app/*"]);
+    expect(m.optional_host_permissions).toEqual(["https://api.groq.com/*"]);
+    expect(m.permissions).toEqual(["storage", "sidePanel", "contextMenus", "alarms"]);
+    expect(buildManifest("http://localhost:3000/", "0.1.0").host_permissions).toEqual(["http://localhost:3000/*"]);
   });
 });
