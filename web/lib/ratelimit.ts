@@ -3,25 +3,21 @@ import { getRedis } from "./redis";
 
 export const INSTALL_DAILY_LIMIT = 30;
 export const IP_DAILY_LIMIT = 60;
+export const REPORT_DAILY_LIMIT = 20;
 
 export type LimitResult = { success: true } | { success: false; resetAt: number };
 
-let limiters: { install: Ratelimit; ip: Ratelimit } | undefined;
+let limiters: { install: Ratelimit; ip: Ratelimit; report: Ratelimit } | undefined;
 
 function getLimiters() {
   if (!limiters) {
     const redis = getRedis();
+    const daily = (prefix: string, n: number) =>
+      new Ratelimit({ redis, prefix, limiter: Ratelimit.slidingWindow(n, "1 d") });
     limiters = {
-      install: new Ratelimit({
-        redis,
-        prefix: "rl:install",
-        limiter: Ratelimit.slidingWindow(INSTALL_DAILY_LIMIT, "1 d"),
-      }),
-      ip: new Ratelimit({
-        redis,
-        prefix: "rl:ip",
-        limiter: Ratelimit.slidingWindow(IP_DAILY_LIMIT, "1 d"),
-      }),
+      install: daily("rl:install", INSTALL_DAILY_LIMIT),
+      ip: daily("rl:ip", IP_DAILY_LIMIT),
+      report: daily("rl:report", REPORT_DAILY_LIMIT),
     };
   }
   return limiters;
@@ -39,4 +35,10 @@ export async function checkLimits(installId: string, ip: string): Promise<LimitR
   const byIp = await ipLimiter.limit(ip);
   if (!byIp.success) return { success: false, resetAt: byIp.reset };
   return { success: true };
+}
+
+/** Keeps the wrong-answer report store from being flooded. */
+export async function checkReportLimit(installId: string): Promise<LimitResult> {
+  const res = await getLimiters().report.limit(installId);
+  return res.success ? { success: true } : { success: false, resetAt: res.reset };
 }

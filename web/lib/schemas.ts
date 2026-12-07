@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasArabic } from "./normalize";
 
 // ─── Shared enums ────────────────────────────────────────────────────────────
 
@@ -13,10 +14,13 @@ export const Mode = z.enum(["word", "sentence", "reverse"]);
 export type Lang = z.infer<typeof Lang>;
 export type Level = z.infer<typeof Level>;
 export type ArabicType = z.infer<typeof ArabicType>;
+/** ArabicType after "auto" is resolved. */
+export type ResolvedType = Exclude<ArabicType, "auto">;
 export type Mode = z.infer<typeof Mode>;
 
 export const MAX_SELECTION_CHARS = 200;
 export const MAX_CONTEXT_WORDS = 15;
+export const MAX_SENTENCE_WORDS = 30;
 
 // ─── API requests ────────────────────────────────────────────────────────────
 
@@ -32,9 +36,11 @@ export const Context = z
     before: words(before).slice(-MAX_CONTEXT_WORDS).join(" "),
     after: words(after).slice(0, MAX_CONTEXT_WORDS).join(" "),
   }));
+export type Context = z.output<typeof Context>;
 
 const Selection = z.string().trim().min(1).max(MAX_SELECTION_CHARS);
-const ArabicWord = z.string().trim().min(1).max(60);
+const Word = z.string().trim().min(1).max(60);
+const ArabicWord = Word.refine(hasArabic, "Must contain Arabic letters");
 
 export const ExplainRequest = z.object({
   selection: Selection,
@@ -53,7 +59,7 @@ export const DetailsRequest = z.object({
 });
 
 export const ReportRequest = z.object({
-  word: ArabicWord,
+  word: Word, // may be a reverse-lookup query in any language
   answer: z.string().trim().min(1).max(2000),
   note: z.string().trim().max(500).default(""),
 });
@@ -62,14 +68,14 @@ export type ExplainRequest = z.output<typeof ExplainRequest>;
 export type DetailsRequest = z.output<typeof DetailsRequest>;
 export type ReportRequest = z.output<typeof ReportRequest>;
 
-// ─── AI output building blocks ───────────────────────────────────────────────
+// ─── Building blocks ─────────────────────────────────────────────────────────
 
 const Short = z.string().trim().min(1).max(80);
 const Text = z.string().trim().min(1).max(400);
 const OptionalText = z.string().trim().max(400).optional();
 
 /** Arabic base letters ء–غ and ف–ي (excludes tatweel U+0640 and tashkeel). */
-const NOT_ROOT_LETTER = /[^ء-غف-ي]/g;
+const NOT_ROOT_LETTER = /[^\u0621-\u063A\u0641-\u064A]/g;
 
 /** Root as letters. Accepts ["ك","ت","ب"] or "ك ت ب" / "ك-ت-ب"; empty for particles. */
 const Root = z
@@ -77,11 +83,10 @@ const Root = z
   .transform((r) => (Array.isArray(r) ? r.join("") : r).replace(NOT_ROOT_LETTER, "").split(""))
   .pipe(z.array(z.string()).max(5));
 
+const RootLetters = z.array(z.string().length(1)).max(5);
 const Pattern = z.string().trim().max(40);
 
-// ─── Layer 1 (word mode, reverse mode) ───────────────────────────────────────
-
-const Reading = z.object({ v: Short, t: Short, m: Text });
+// ─── Layer 1 (word and reverse modes) ────────────────────────────────────────
 
 export const Layer1Compact = z.object({
   v: Short, // vocalized headword
@@ -89,14 +94,14 @@ export const Layer1Compact = z.object({
   r: Root,
   p: Pattern, // wazn
   m: Text, // meaning in context
-  a: z.array(Reading).max(3).default([]), // "also possible" readings
+  a: z.array(z.object({ v: Short, t: Short, m: Text })).max(3).default([]), // "also possible"
   n: OptionalText, // note (e.g. classical vs modern meaning)
 });
 
 export const Layer1 = z.object({
   vocalized: Short,
   transliteration: Short,
-  root: z.array(z.string()).max(5),
+  root: RootLetters,
   pattern: Pattern,
   meaning: Text,
   alternatives: z.array(z.object({ vocalized: Short, transliteration: Short, meaning: Text })).max(3),
@@ -116,28 +121,32 @@ export const Layer1FromAI = Layer1Compact.transform(
   }),
 );
 
-// ─── Translation of cached facts into another language ───────────────────────
-
-export const TranslationCompact = z.object({
-  m: Text,
-  a: z.array(Text).max(3).default([]), // meanings of alternatives, same order
-  n: OptionalText,
+/** Language-neutral half of Layer 1 (cached once per word). */
+export const WordFacts = z.object({
+  vocalized: Short,
+  transliteration: Short,
+  root: RootLetters,
+  pattern: Pattern,
+  alternatives: z.array(z.object({ vocalized: Short, transliteration: Short })).max(3),
 });
+export type WordFacts = z.infer<typeof WordFacts>;
 
-export const Translation = z.object({
+/** Per-language half of Layer 1 (cached per language and level). */
+export const Explanation = z.object({
   meaning: Text,
-  alternatives: z.array(Text).max(3),
+  alternatives: z.array(Text).max(3), // same order as WordFacts.alternatives
   note: OptionalText,
 });
-export type Translation = z.infer<typeof Translation>;
+export type Explanation = z.infer<typeof Explanation>;
 
-export const TranslationFromAI = TranslationCompact.transform(
-  (c): Translation => ({ meaning: c.m, alternatives: c.a, note: c.n || undefined }),
+/** AI translation of cached WordFacts into an Explanation. */
+export const ExplanationCompact = z.object({ m: Text, a: z.array(Text).max(3).default([]), n: OptionalText });
+
+export const ExplanationFromAI = ExplanationCompact.transform(
+  (c): Explanation => ({ meaning: c.m, alternatives: c.a, note: c.n || undefined }),
 );
 
 // ─── Sentence mode ───────────────────────────────────────────────────────────
-
-export const MAX_SENTENCE_WORDS = 30;
 
 export const SentenceCompact = z.object({
   tr: Text, // natural translation
@@ -147,17 +156,12 @@ export const SentenceCompact = z.object({
     .max(MAX_SENTENCE_WORDS),
 });
 
-const SentenceWord = z.object({
-  surface: Short,
-  vocalized: Short,
-  meaning: Text,
-  root: z.array(z.string()).max(5),
-  role: Short,
-});
-
 export const Sentence = z.object({
   translation: Text,
-  words: z.array(SentenceWord).min(1).max(MAX_SENTENCE_WORDS),
+  words: z
+    .array(z.object({ surface: Short, vocalized: Short, meaning: Text, root: RootLetters, role: Short }))
+    .min(1)
+    .max(MAX_SENTENCE_WORDS),
 });
 export type Sentence = z.infer<typeof Sentence>;
 
@@ -210,25 +214,29 @@ export const DetailsCompact = z.object({
   fam: z.array(z.object({ v: Short, t: Short, m: Text })).max(4), // word family
 });
 
-export const Details = z.object({
-  clitics: z.array(z.object({ segment: Short, gloss: Short })).max(6),
-  root: z.array(z.string()).max(5),
+const Verb = z.object({
+  form: z.enum(VERB_FORMS),
+  past: Short,
+  present: Short,
+  masdar: Short,
+  activeParticiple: Short,
+  table: z.array(z.object({ person: z.enum(values(PERSON_NAMES)), form: Short })).max(4),
+});
+
+const DetailsGrammar = {
+  root: RootLetters,
   pattern: Pattern,
-  patternMeaning: OptionalText,
   pos: z.enum(values(POS_NAMES)),
   gender: z.enum(values(GENDER_NAMES)).optional(),
   number: z.enum(values(NUMBER_NAMES)).optional(),
   plural: Short.optional(),
-  verb: z
-    .object({
-      form: z.enum(VERB_FORMS),
-      past: Short,
-      present: Short,
-      masdar: Short,
-      activeParticiple: Short,
-      table: z.array(z.object({ person: z.enum(values(PERSON_NAMES)), form: Short })).max(4),
-    })
-    .optional(),
+  verb: Verb.optional(),
+};
+
+export const Details = z.object({
+  ...DetailsGrammar,
+  clitics: z.array(z.object({ segment: Short, gloss: Short })).max(6),
+  patternMeaning: OptionalText,
   family: z.array(z.object({ vocalized: Short, transliteration: Short, meaning: Text })).max(4),
 });
 export type Details = z.infer<typeof Details>;
@@ -254,6 +262,43 @@ export const DetailsFromAI = DetailsCompact.transform(
     family: c.fam.map((f) => ({ vocalized: f.v, transliteration: f.t, meaning: f.m })),
   }),
 );
+
+/** Language-neutral half of Details (cached once per word). */
+export const DetailsFacts = z.object({
+  ...DetailsGrammar,
+  clitics: z.array(Short).max(6),
+  family: z.array(z.object({ vocalized: Short, transliteration: Short })).max(4),
+});
+export type DetailsFacts = z.infer<typeof DetailsFacts>;
+
+/** Per-language half of Details (cached per language and level). */
+export const DetailsText = z.object({
+  clitics: z.array(Short).max(6), // glosses, same order as DetailsFacts.clitics
+  patternMeaning: OptionalText,
+  family: z.array(Text).max(4), // meanings, same order as DetailsFacts.family
+});
+export type DetailsText = z.infer<typeof DetailsText>;
+
+/** AI translation of cached DetailsFacts into DetailsText. */
+export const DetailsTextCompact = z.object({
+  c: z.array(Short).max(6),
+  pm: OptionalText,
+  fam: z.array(Text).max(4),
+});
+
+export const DetailsTextFromAI = DetailsTextCompact.transform(
+  (c): DetailsText => ({ clitics: c.c, patternMeaning: c.pm || undefined, family: c.fam }),
+);
+
+// ─── Cache entries ───────────────────────────────────────────────────────────
+
+/** v1:facts:{type}:{normWord} */
+export const FactsEntry = z.object({ word: WordFacts.optional(), details: DetailsFacts.optional() });
+export type FactsEntry = z.infer<typeof FactsEntry>;
+
+/** v1:explain:{lang}:{level}:{type}:{normWord} */
+export const ExplainEntry = z.object({ word: Explanation.optional(), details: DetailsText.optional() });
+export type ExplainEntry = z.infer<typeof ExplainEntry>;
 
 // ─── API responses ───────────────────────────────────────────────────────────
 

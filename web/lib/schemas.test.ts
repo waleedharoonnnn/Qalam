@@ -7,7 +7,7 @@ import {
   Layer1FromAI,
   ReportRequest,
   SentenceFromAI,
-  TranslationFromAI,
+  ExplanationFromAI,
 } from "./schemas";
 
 describe("ExplainRequest", () => {
@@ -83,9 +83,9 @@ describe("Layer1FromAI", () => {
   });
 });
 
-describe("TranslationFromAI", () => {
+describe("ExplanationFromAI", () => {
   it("expands", () => {
-    expect(TranslationFromAI.parse({ m: "کتاب", a: ["مدرسہ"] })).toEqual({
+    expect(ExplanationFromAI.parse({ m: "کتاب", a: ["مدرسہ"] })).toEqual({
       meaning: "کتاب",
       alternatives: ["مدرسہ"],
       note: undefined,

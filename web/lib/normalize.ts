@@ -18,3 +18,16 @@ export function normalizeArabic(text: string): string {
 export function hasQuranicMarks(text: string): boolean {
   return QURANIC_MARKS.test(text);
 }
+
+const ARABIC = /[\u0600-\u06FF]/;
+
+/** True if the text contains any Arabic-block character ([؀-ۿ]). */
+export function hasArabic(text: string): boolean {
+  return ARABIC.test(text);
+}
+
+/** "auto" becomes "quranic" when Quranic marks are present (site detection happens in the extension). */
+export function resolveArabicType(type: "msa" | "quranic" | "auto", text: string): "msa" | "quranic" {
+  if (type !== "auto") return type;
+  return hasQuranicMarks(text) ? "quranic" : "msa";
+}
