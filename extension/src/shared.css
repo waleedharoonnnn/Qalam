@@ -1,19 +1,92 @@
+/* Bundled Arabic subset only (woff2): pages work offline and never fetch fonts remotely. */
+@font-face {
+  font-family: "Noto Naskh Arabic";
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/noto-naskh-arabic/files/noto-naskh-arabic-arabic-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Naskh Arabic";
+  font-display: swap;
+  font-weight: 700;
+  src: url("@fontsource/noto-naskh-arabic/files/noto-naskh-arabic-arabic-700-normal.woff2") format("woff2");
+}
+
 :root {
   color-scheme: light;
   --accent: #0f5e5c;
+  --accent-dark: #0b4a48;
   --accent-light: #e6f2f1;
   --text: #1f2937;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --surface: #f9fafb;
+  --danger: #b42318;
+  --radius: 10px;
   --font-arabic: "Noto Naskh Arabic", serif;
 }
 
+* { box-sizing: border-box; }
+
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--text);
   background: #fff;
 }
 
+a { color: var(--accent); }
+
 .arabic {
   font-family: var(--font-arabic);
   font-size: 22px;
+  line-height: 1.8;
+}
+
+.root-letter { color: var(--accent); }
+
+.muted { color: var(--muted); }
+
+button, .button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  padding: 6px 12px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+button:hover, .button:hover { background: var(--surface); }
+button:disabled { opacity: .6; cursor: default; }
+button.primary, .button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover, .button.primary:hover { background: var(--accent-dark); }
+button.link { border: 0; background: none; padding: 0; color: var(--accent); }
+button.icon { border: 0; background: none; padding: 4px 6px; font-size: 18px; line-height: 1; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+input[type="text"], input[type="search"], input[type="password"], select, textarea {
+  font: inherit;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-light); border-color: var(--accent); }
+
+label { display: block; font-weight: 600; margin-bottom: 4px; }
+
+.field { margin-bottom: 14px; }
+.hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  background: #fff;
 }

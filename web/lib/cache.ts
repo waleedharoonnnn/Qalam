@@ -9,16 +9,18 @@ import {
   type ResolvedType,
 } from "./schemas";
 
+/** Bump whenever a prompt changes, so answers from the old prompt are never served. */
+const VERSION = "v2";
 const DAY = 24 * 60 * 60;
 const TTL = { facts: 90 * DAY, explain: 30 * DAY, ctx: 7 * DAY } as const;
 
 // The explain key includes the Arabic type: a Quranic (classical) explanation must
 // never be served for an MSA lookup of the same letters.
 const key = {
-  facts: (type: ResolvedType, norm: string) => `v1:facts:${type}:${norm}`,
+  facts: (type: ResolvedType, norm: string) => `${VERSION}:facts:${type}:${norm}`,
   explain: (lang: Lang, level: Level, type: ResolvedType, norm: string) =>
-    `v1:explain:${lang}:${level}:${type}:${norm}`,
-  ctx: (lang: Lang, hash: string) => `v1:ctx:${lang}:${hash}`,
+    `${VERSION}:explain:${lang}:${level}:${type}:${norm}`,
+  ctx: (lang: Lang, hash: string) => `${VERSION}:ctx:${lang}:${hash}`,
 };
 
 /** Stable short hash of the parts that decide a context-specific result. */

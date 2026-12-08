@@ -171,3 +171,12 @@ describe("DetailsFromAI", () => {
     ).toBe(false);
   });
 });
+
+describe("AI transliteration guard", () => {
+  it("rejects Arabic script in a transliteration field", () => {
+    const base = { v: "كِتَاب", t: "kitāb", r: ["ك", "ت", "ب"], p: "فِعَال", m: "book" };
+    expect(Layer1FromAI.safeParse(base).success).toBe(true);
+    expect(Layer1FromAI.safeParse({ ...base, t: "كتاب" }).success).toBe(false);
+    expect(Layer1FromAI.safeParse({ ...base, a: [{ v: "كُتُب", t: "كُتُب", m: "books" }] }).success).toBe(false);
+  });
+});

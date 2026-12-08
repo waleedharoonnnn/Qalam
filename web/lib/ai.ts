@@ -1,32 +1,27 @@
 import type { z } from "zod";
 import { callModel } from "./keypool";
-import {
-  detailsPrompt,
-  reversePrompt,
-  sentencePrompt,
-  translateDetailsPrompt,
-  translateWordPrompt,
-  wordPrompt,
-  type PromptOptions,
-} from "./prompts";
-import {
-  DetailsFromAI,
-  DetailsTextFromAI,
-  ExplanationFromAI,
-  Layer1FromAI,
-  SentenceFromAI,
-  type Context,
-  type Details,
-  type DetailsFacts,
-  type DetailsText,
-  type Explanation,
-  type Layer1,
-  type Sentence,
-  type WordFacts,
+import { recordModelCall } from "./usage";
+import type { PromptOptions } from "./prompts";
+import type {
+  Context,
+  Details,
+  DetailsFacts,
+  DetailsText,
+  Explanation,
+  Layer1,
+  Sentence,
+  WordFacts,
 } from "./schemas";
-
-/** max_tokens per request type (CLAUDE.md token budgets). */
-export const MAX_TOKENS = { word: 250, details: 450, sentence: 800, reverse: 250, translate: 150 } as const;
+import {
+  detailsTask,
+  parseTaskOutput,
+  reverseTask,
+  sentenceTask,
+  translateDetailsTask,
+  translateWordTask,
+  wordTask,
+  type AiTask,
+} from "./tasks";
 
 const ATTEMPTS = 2; // one retry when the model returns invalid JSON
 
@@ -41,75 +36,36 @@ export class AIOutputError extends Error {
 /** Rough token estimate for budget pre-checks: ~3 chars per token, plus the output cap. */
 const estimate = (text: string, maxTokens: number) => Math.ceil(text.length / 3) + maxTokens;
 
-async function run<S extends z.ZodType>(schema: S, system: string, user: string, maxTokens: number) {
+async function run<S extends z.ZodType>(t: AiTask<S>): Promise<z.output<S>> {
   const messages = [
-    { role: "system" as const, content: system },
-    { role: "user" as const, content: user },
+    { role: "system" as const, content: t.system },
+    { role: "user" as const, content: t.user },
   ];
-  const estimateTokens = estimate(system + user, maxTokens);
+  const estimateTokens = estimate(t.system + t.user, t.maxTokens);
   for (let i = 0; i < ATTEMPTS; i++) {
-    const { content } = await callModel({ messages, maxTokens, estimateTokens });
-    const parsed = schema.safeParse(parseJson(content));
-    if (parsed.success) return parsed.data as z.output<S>;
+    const { content, usage } = await callModel({ messages, maxTokens: t.maxTokens, estimateTokens });
+    recordModelCall(usage.totalTokens);
+    const parsed = parseTaskOutput(t, content);
+    if (parsed !== undefined) return parsed;
   }
   throw new AIOutputError();
 }
 
-function parseJson(content: string): unknown {
-  try {
-    return JSON.parse(content);
-  } catch {
-    return undefined;
-  }
-}
+export const analyzeWord = (selection: string, context: Context, o: PromptOptions): Promise<Layer1> =>
+  run(wordTask(selection, context, o));
 
-// ─── Layer 1 ─────────────────────────────────────────────────────────────────
+export const translateWord = (facts: WordFacts, o: PromptOptions): Promise<Explanation> =>
+  run(translateWordTask(facts, o));
 
-export function analyzeWord(selection: string, context: Context, o: PromptOptions): Promise<Layer1> {
-  const ctx = context.before || context.after ? `${context.before} [[${selection}]] ${context.after}`.trim() : "none";
-  return run(Layer1FromAI, wordPrompt(o), `Word: ${selection}\nContext: ${ctx}`, MAX_TOKENS.word);
-}
+export const reverseLookup = (query: string, o: PromptOptions): Promise<Layer1> => run(reverseTask(query, o));
 
-export function translateWord(facts: WordFacts, o: PromptOptions): Promise<Explanation> {
-  const input = JSON.stringify({
-    v: facts.vocalized,
-    t: facts.transliteration,
-    r: facts.root,
-    p: facts.pattern,
-    a: facts.alternatives.map((a) => ({ v: a.vocalized, t: a.transliteration })),
-  });
-  const schema = ExplanationFromAI.refine((e) => e.alternatives.length === facts.alternatives.length);
-  return run(schema, translateWordPrompt(o), input, MAX_TOKENS.translate);
-}
+export const analyzeSentence = (sentence: string, o: PromptOptions): Promise<Sentence> =>
+  run(sentenceTask(sentence, o));
 
-export function reverseLookup(query: string, o: PromptOptions): Promise<Layer1> {
-  return run(Layer1FromAI, reversePrompt(o), query, MAX_TOKENS.reverse);
-}
+export const analyzeDetails = (word: string, o: PromptOptions): Promise<Details> => run(detailsTask(word, o));
 
-// ─── Sentence ────────────────────────────────────────────────────────────────
-
-export function analyzeSentence(sentence: string, o: PromptOptions): Promise<Sentence> {
-  return run(SentenceFromAI, sentencePrompt(o), sentence, MAX_TOKENS.sentence);
-}
-
-// ─── Details ─────────────────────────────────────────────────────────────────
-
-export function analyzeDetails(word: string, o: PromptOptions): Promise<Details> {
-  return run(DetailsFromAI, detailsPrompt(o), word, MAX_TOKENS.details);
-}
-
-export function translateDetails(facts: DetailsFacts, o: PromptOptions): Promise<DetailsText> {
-  const input = JSON.stringify({
-    c: facts.clitics,
-    p: facts.pattern,
-    pos: facts.pos,
-    fam: facts.family.map((f) => f.vocalized),
-  });
-  const schema = DetailsTextFromAI.refine(
-    (t) => t.clitics.length === facts.clitics.length && t.family.length === facts.family.length,
-  );
-  return run(schema, translateDetailsPrompt(o), input, MAX_TOKENS.translate);
-}
+export const translateDetails = (facts: DetailsFacts, o: PromptOptions): Promise<DetailsText> =>
+  run(translateDetailsTask(facts, o));
 
 /** For optional cheap paths (translations): invalid output means "fall back", other errors propagate. */
 export function nullIfInvalid(error: unknown): null {

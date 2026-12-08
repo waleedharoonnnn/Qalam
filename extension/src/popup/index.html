@@ -3,10 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Qalm</title>
+    <title>Qalam</title>
   </head>
   <body>
-    <main id="app"></main>
+    <main>
+      <header><span class="logo" lang="ar">ق</span> Qalam</header>
+      <form id="search" class="search">
+        <input id="query" type="search" maxlength="200" placeholder="Look up a word, any language" aria-label="Look up a word" autofocus />
+        <button class="primary" type="submit" disabled>Look up</button>
+      </form>
+      <div class="field"><label for="level">Level</label><select id="level"></select></div>
+      <div class="field"><label for="lang">Explain in</label><select id="lang"></select></div>
+      <div class="field"><label for="arabicType">Arabic type</label><select id="arabicType"></select></div>
+      <label id="site-row" class="check" hidden><input id="site-off" type="checkbox" /> Disable on <span id="site"></span></label>
+      <footer><button id="open-settings" class="link" type="button">All settings</button></footer>
+    </main>
     <script type="module" src="./index.ts"></script>
   </body>
 </html>

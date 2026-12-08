@@ -3,10 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Qalm</title>
+    <title>Qalam</title>
   </head>
   <body>
-    <main id="app"></main>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="result" aria-selected="true">Result</button>
+      <button role="tab" data-tab="saved" aria-selected="false">Saved</button>
+      <button role="tab" data-tab="review" aria-selected="false">Review <span id="due-count"></span></button>
+    </nav>
+    <main>
+      <section id="tab-result" role="tabpanel"></section>
+      <section id="tab-saved" role="tabpanel" hidden></section>
+      <section id="tab-review" role="tabpanel" hidden></section>
+    </main>
     <script type="module" src="./index.ts"></script>
   </body>
 </html>

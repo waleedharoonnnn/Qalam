@@ -1,4 +1,4 @@
-# Qalm (قلم)
+# Qalam (قلم)
 
 Free, open-source Chrome extension for Arabic learners. Highlight Arabic on any page → small ق icon → the side panel explains the word: meaning, academic transliteration, root, pattern (wazn), grammar, word family. Also reverse lookup: any language → Arabic.
 
@@ -53,9 +53,9 @@ Layer 1: 250 · details: 450 · sentence: 800 · reverse: 250 · translation of 
 
 ## Cache (Upstash Redis)
 
-- v1:facts:{arabicType}:{normWord} — 90 days
-- v1:explain:{lang}:{level}:{normWord} — 30 days
-- v1:ctx:{lang}:{hash} — 7 days
+- v2:facts:{arabicType}:{normWord} — 90 days (bump the version whenever a prompt changes)
+- v2:explain:{lang}:{level}:{arabicType}:{normWord} — 30 days
+- v2:ctx:{lang}:{hash} — 7 days
   Normalize: strip U+064B–U+065F, U+0670, U+06D6–U+06ED, tatweel U+0640; unify أ إ آ ٱ → ا.
 
 ## Env vars (/web)

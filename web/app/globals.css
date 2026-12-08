@@ -2,6 +2,7 @@
 
 @theme {
   --color-accent: #0f5e5c;
+  --color-accent-dark: #0b4a48;
   --color-accent-light: #e6f2f1;
   --font-arabic: "Noto Naskh Arabic", serif;
 }
