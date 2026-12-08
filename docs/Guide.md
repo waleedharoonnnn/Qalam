@@ -1,14 +1,14 @@
-# Qalm — Build Guide
+# Qalam — Build Guide
 
 Dec 6, 2026 · @Abdullah Haroon
 
 ## Decisions
 
-Qalm is a free, open-source Chrome extension: highlight Arabic on any page, click the small ق icon, and the side panel explains the word's meaning, root, pattern and word family.
+Qalam is a free, open-source Chrome extension: highlight Arabic on any page, click the small ق icon, and the side panel explains the word's meaning, root, pattern and word family.
 
 | Area                  | Decision                                                                                                                                                                                   |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Name                  | Qalm (قلم). Store keywords also include "Qalam"                                                                                                                                            |
+| Name                  | Qalam (قلم). Store keywords also include "Qalam"                                                                                                                                            |
 | Arabic types          | MSA + Quranic, auto-detected, toggle in the panel                                                                                                                                          |
 | Directions            | Arabic → explanation, and any language → Arabic (reverse lookup)                                                                                                                           |
 | Explanation languages | Tested launch set: English, Urdu, Turkish, Indonesian, Malay, French, Spanish, German. Others marked beta                                                                                  |
@@ -27,7 +27,7 @@ Qalm is a free, open-source Chrome extension: highlight Arabic on any page, clic
 | Onboarding            | Welcome tab: level + language, Arabic type, try it. A "Skip, use defaults" button on the first screen                                                                                      |
 | Rating prompt         | Once, after 6 successful lookups, easy to dismiss                                                                                                                                          |
 | Wrong-answer reports  | Yes. Stored in Redis (word, answer, note; no personal data)                                                                                                                                |
-| Hosting               | Vercel Hobby, qalm.vercel.app                                                                                                                                                              |
+| Hosting               | Vercel Hobby, qalam.vercel.app                                                                                                                                                              |
 | Code                  | Public GitHub repo                                                                                                                                                                         |
 | Pre-filled cache      | Yes: the \~1,000 most common MSA words and frequent Quranic words, generated slowly before launch                                                                                          |
 | Versioning            | API under /api/v1; cache keys start with v1 and change when the prompt changes                                                                                                             |
@@ -83,9 +83,9 @@ Rules that keep tokens low: system prompt under \~300 tokens with one compact ex
 
 ### Caching
 
-- `v1:facts:{arabicType}:{normalizedWord}`: root, pattern, readings, word family. Same in every language, kept 90 days.
-- `v1:explain:{lang}:{level}:{normalizedWord}`: the explanation text. Kept 30 days.
-- `v1:ctx:{lang}:{hash(selection+context)}`: the reading chosen for a specific sentence. Kept 7 days.
+- `v2:facts:{arabicType}:{normalizedWord}`: root, pattern, readings, word family. Same in every language, kept 90 days.
+- `v2:explain:{lang}:{level}:{normalizedWord}`: the explanation text. Kept 30 days.
+- `v2:ctx:{lang}:{hash(selection+context)}`: the reading chosen for a specific sentence. Kept 7 days.
 - Normalizing for keys: strip tashkeel and Quranic marks (U+064B–U+065F, U+0670, U+06D6–U+06ED), remove tatweel, unify أ إ آ ٱ to ا.
 - Never cache an answer that failed validation.
 
@@ -94,7 +94,7 @@ Rules that keep tokens low: system prompt under \~300 tokens with one compact ex
 Do this before you open Claude Code, so it never waits on a key.
 
 - [ ] Install Node.js LTS, Git, Google Chrome and Claude Code
-- [ ] GitHub: create a public repo named `qalm`
+- [ ] GitHub: create a public repo named `qalam`
 - [ ] Vercel: sign in with GitHub (Hobby plan)
 - [ ] Upstash: create a Redis database, copy `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`
 - [ ] AI keys for `KEY_POOL` (see the key pool note in Architecture)
@@ -124,7 +124,7 @@ Copy each key's real limits from its provider's console; the numbers above are o
 
 An extension is a folder of HTML, CSS and JavaScript plus a `manifest.json` that declares what it may do. You load the built folder into Chrome yourself while developing, and upload it as a zip to the store when it's ready.
 
-| Part            | Runs where                         | Job in Qalm                                                                                     |
+| Part            | Runs where                         | Job in Qalam                                                                                     |
 | --------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `manifest.json` | Read by Chrome                     | Name, version, permissions, scripts, side panel, Alt+Q command                                  |
 | Content script  | Inside every page                  | Shows the ق icon next to Arabic selections; sends the selection and its surrounding sentence    |
@@ -146,7 +146,7 @@ Chrome lets an extension open its side panel only in response to a user action. 
 
 Debugging: page errors appear in that page's DevTools Console; service worker errors appear via the **service worker** link on `chrome://extensions`; side panel errors via right-click inside the panel → Inspect.
 
-### Where Qalm can't run
+### Where Qalam can't run
 
 `chrome://` pages, the Chrome Web Store, PDFs in Chrome's viewer, and text inside images. The toolbar popup's search box covers these: type or paste the word there.
 
@@ -154,7 +154,7 @@ Debugging: page errors appear in that page's DevTools Console; service worker er
 
 Review can take several days for a first extension. Meanwhile, share the zipped `dist` folder with friends (they use Load unpacked) or add them as trusted testers.
 
-1. Developer Dashboard → **New item** → upload `qalm-v0.1.0.zip`.
+1. Developer Dashboard → **New item** → upload `qalam-v0.1.0.zip`.
 2. **Store listing:** paste from STORE_LISTING.md; category Education.
 3. **Graphics:** 128×128 icon, at least one 1280×800 screenshot (side panel open beside an Arabic page), 440×280 promo tile.
 4. **Privacy:** single-purpose statement, one justification per permission, data disclosure (website content: highlighted text), and your `/privacy` URL.

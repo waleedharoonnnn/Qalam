@@ -41,3 +41,19 @@ describe("system prompts", () => {
     expect(p).toMatch(/differs from modern usage/);
   });
 });
+
+describe("prompt examples", () => {
+  const o: PromptOptions = { lang: "en", level: "beginner", type: "msa" };
+
+  it("spell out the keys of every nested word entry", () => {
+    for (const build of [prompts.wordPrompt, prompts.reversePrompt, prompts.detailsPrompt]) {
+      expect(build(o)).toContain('{"v":Arabic with tashkeel,"t":transliteration,"m":meaning}');
+    }
+  });
+
+  it("details example shows a filled word family entry and clitic chips", () => {
+    const example = JSON.parse(prompts.detailsPrompt(o).split("→\n")[1]!) as { c: unknown[]; fam: { v: string; t: string; m: string }[] };
+    expect(example.c.length).toBeGreaterThan(1);
+    expect(example.fam[0]).toEqual({ v: "كَاتِب", t: "kātib", m: "writer" });
+  });
+});

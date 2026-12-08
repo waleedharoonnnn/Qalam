@@ -8,7 +8,7 @@ const root = resolve(import.meta.dirname, "src");
 
 function manifest(url: string): Plugin {
   return {
-    name: "qalm-manifest",
+    name: "qalam-manifest",
     generateBundle() {
       this.emitFile({
         type: "asset",
@@ -22,7 +22,7 @@ function manifest(url: string): Plugin {
 // Pages and the service worker (ES module). The content script is built separately
 // by vite.content.config.ts because content scripts cannot use ES imports.
 export default defineConfig(({ mode }) => {
-  const url = apiUrl(loadEnv(mode, import.meta.dirname, "VITE_"));
+  const url = apiUrl(loadEnv(mode, import.meta.dirname, "VITE_"), mode);
   return {
     root,
     envDir: import.meta.dirname,

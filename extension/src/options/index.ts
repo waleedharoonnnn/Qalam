@@ -6,6 +6,7 @@ import { testGroqKey, type KeyTest } from "../lib/groq";
 import { getOwnKey, removeOwnKey, requestGroqAccess, saveOwnKey } from "../lib/ownKey";
 import { getSettings, onSettingsChanged, setSiteDisabled, updateSettings, type Settings } from "../lib/settings";
 import { bindSettingSelects } from "../lib/settingsFields";
+import { fireAndForget } from "../lib/safe";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -13,13 +14,13 @@ function render(s: Settings) {
   bindSettingSelects(s);
   const dbl = $<HTMLInputElement>("doubleClick");
   dbl.checked = s.doubleClick;
-  dbl.onchange = () => void updateSettings({ doubleClick: dbl.checked });
+  dbl.onchange = () => fireAndForget(updateSettings({ doubleClick: dbl.checked }));
   $("sites").replaceChildren(
     ...(s.disabledSites.length
       ? s.disabledSites.map((site) =>
-          h("li", {}, site, h("button", { class: "link", onclick: () => void setSiteDisabled(site, false) }, "Enable")),
+          h("li", {}, site, h("button", { class: "link", onclick: () => fireAndForget(setSiteDisabled(site, false)) }, "Enable")),
         )
-      : [h("li", { class: "hint" }, "None. Use the toolbar popup to turn Qalm off on a site.")]),
+      : [h("li", { class: "hint" }, "None. Use the toolbar popup to turn Qalam off on a site.")]),
   );
 }
 
@@ -48,7 +49,7 @@ async function check(): Promise<KeyTest | null> {
     return null;
   }
   if (!(await requestGroqAccess())) {
-    setStatus("Qalm needs permission to talk to api.groq.com to use your key.", false);
+    setStatus("Qalam needs permission to talk to api.groq.com to use your key.", false);
     return null;
   }
   setStatus("Checking…");
@@ -57,7 +58,7 @@ async function check(): Promise<KeyTest | null> {
   return result;
 }
 
-$("testKey").onclick = () => void check();
+$("testKey").onclick = () => fireAndForget(check());
 $("saveKey").onclick = async () => {
   if ((await check()) !== "ok") return;
   await saveOwnKey(input.value);
@@ -68,16 +69,16 @@ removeBtn.onclick = async () => {
   await removeOwnKey();
   input.value = "";
   removeBtn.hidden = true;
-  setStatus("Removed. Qalm is back to the free shared service.");
+  setStatus("Removed. Qalam is back to the free shared service.");
 };
 
 // ─── Init ────────────────────────────────────────────────────────────────────
 
 $<HTMLAnchorElement>("privacy").href = `${API_URL}/privacy`;
-void getSettings().then(render);
+fireAndForget(getSettings().then(render));
 onSettingsChanged(render);
-void getOwnKey().then((key) => {
+fireAndForget(getOwnKey().then((key) => {
   if (!key) return;
   input.value = key;
   removeBtn.hidden = false;
-});
+}));

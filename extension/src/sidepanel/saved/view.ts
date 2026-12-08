@@ -4,6 +4,7 @@ import { h } from "../../lib/dom";
 import { requestLookup } from "../../lib/messages";
 import { listSaved, removeSaved, type SavedWord } from "../../lib/saved";
 import { rootLetters, rootWord } from "../result/headword";
+import { fireAndForget } from "../../lib/safe";
 
 /** Saved tab: newest first, search, group by root, delete, Anki export. */
 export function savedView(root: HTMLElement, onOpen: () => void): { refresh: () => Promise<void> } {
@@ -40,7 +41,7 @@ export function savedView(root: HTMLElement, onOpen: () => void): { refresh: () 
         rootWord(w.vocalized, w.root),
         h("span", { class: "meta" }, h("span", { dir: "auto" }, w.meaning), h("span", { class: "translit" }, w.transliteration)),
       ),
-      h("button", { class: "icon", title: "Delete", "aria-label": `Delete ${w.vocalized}`, onclick: () => void removeSaved(w.key) }, "✕"),
+      h("button", { class: "icon", title: "Delete", "aria-label": `Delete ${w.vocalized}`, onclick: () => fireAndForget(removeSaved(w.key)) }, "✕"),
     );
 
   const render = () => {
@@ -63,7 +64,7 @@ export function savedView(root: HTMLElement, onOpen: () => void): { refresh: () 
 
   search.oninput = render;
   group.onchange = render;
-  exportBtn.onclick = () => download(toAnkiCsv(words), "qalm-saved-words.csv");
+  exportBtn.onclick = () => download(toAnkiCsv(words), "qalam-saved-words.csv");
 
   const refresh = async () => {
     words = await listSaved();

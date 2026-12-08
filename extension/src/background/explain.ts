@@ -4,7 +4,7 @@ import { ExplainRequest, ExplainResponse, type ResolvedType } from "@shared/sche
 import { reverseTask, sentenceTask, wordTask } from "@shared/tasks";
 import { explainApi } from "../lib/api";
 import { resolveType } from "../lib/arabicType";
-import { MESSAGES, QalmError } from "../lib/errors";
+import { MESSAGES, QalamError } from "../lib/errors";
 import { runGroq } from "../lib/groq";
 import type { LookupRequest, LookupResult } from "../lib/messages";
 import { getOwnKey, takeOwnKeyLookup } from "../lib/ownKey";
@@ -12,11 +12,11 @@ import { getCached, putCached } from "../lib/resultCache";
 import { getSettings } from "../lib/settings";
 import { MAX_SENTENCE_WORDS, pickMode, prepareSelection, stripPunctuation } from "../lib/text";
 
-/** Local cache → own Groq key or the Qalm server. Throws QalmError. */
+/** Local cache → own Groq key or the Qalam server. Throws QalamError. */
 export async function explain(req: LookupRequest): Promise<LookupResult> {
   const settings = await getSettings();
   const { text, trimmed } = prepareSelection(req.selection);
-  if (!text) throw new QalmError("invalid", MESSAGES.noSelection);
+  if (!text) throw new QalamError("invalid", MESSAGES.noSelection);
 
   const mode = req.mode ?? pickMode(text);
   const type = resolveType(settings.arabicType, text, req.host);
@@ -28,7 +28,7 @@ export async function explain(req: LookupRequest): Promise<LookupResult> {
     lang: settings.lang,
     arabicType: type,
   });
-  if (!parsed.success) throw new QalmError("invalid");
+  if (!parsed.success) throw new QalamError("invalid");
   const body = parsed.data;
 
   const cacheKey = [
@@ -51,7 +51,7 @@ export async function explain(req: LookupRequest): Promise<LookupResult> {
 }
 
 async function explainWithOwnKey(body: ExplainRequest, type: ResolvedType, key: string): Promise<ExplainResponse> {
-  if (!(await takeOwnKeyLookup())) throw new QalmError("limit", MESSAGES.ownKeyLimit);
+  if (!(await takeOwnKeyLookup())) throw new QalamError("limit", MESSAGES.ownKeyLimit);
   const o: PromptOptions = { lang: body.lang, level: body.level, type };
   switch (body.mode) {
     case "reverse":

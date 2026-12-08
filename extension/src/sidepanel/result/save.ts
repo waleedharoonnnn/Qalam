@@ -1,5 +1,6 @@
 import { h } from "../../lib/dom";
 import { listSaved, savedKey, toggleSaved, type NewSavedWord } from "../../lib/saved";
+import { fireAndForget } from "../../lib/safe";
 
 /** ☆ / ★ toggle, deduplicated by normalized word. */
 export function saveButton(entry: NewSavedWord): HTMLButtonElement {
@@ -10,7 +11,7 @@ export function saveButton(entry: NewSavedWord): HTMLButtonElement {
     btn.title = saved ? "Saved. Click to remove" : "Save word";
   };
   const key = savedKey(entry.vocalized);
-  void listSaved().then((list) => show(list.some((w) => w.key === key)));
+  fireAndForget(listSaved().then((list) => show(list.some((w) => w.key === key))));
   btn.onclick = async () => show(await toggleSaved(entry));
   return btn;
 }

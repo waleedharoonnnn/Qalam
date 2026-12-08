@@ -2,6 +2,7 @@ import { h } from "../../lib/dom";
 import { dueWords, listSaved, rateSaved, type SavedWord } from "../../lib/saved";
 import { GRADES, type Grade } from "../../lib/srs";
 import { rootLetters, rootWord } from "../result/headword";
+import { fireAndForget } from "../../lib/safe";
 
 const LABELS: Record<Grade, string> = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" };
 
@@ -29,7 +30,7 @@ export function reviewView(root: HTMLElement, isActive: () => boolean) {
         )
       : null;
     const actions = revealed
-      ? h("div", { class: "grades" }, ...GRADES.map((g, i) => h("button", { onclick: () => void rate(g) }, LABELS[g], h("kbd", {}, String(i + 1)))))
+      ? h("div", { class: "grades" }, ...GRADES.map((g, i) => h("button", { onclick: () => fireAndForget(rate(g)) }, LABELS[g], h("kbd", {}, String(i + 1)))))
       : h("button", { class: "primary", onclick: reveal }, "Show answer", h("kbd", {}, "Space"));
     root.replaceChildren(
       h("p", { class: "quiet" }, `${queue.length} to review`),
@@ -57,7 +58,7 @@ export function reviewView(root: HTMLElement, isActive: () => boolean) {
       e.preventDefault();
       reveal();
     } else if (revealed && /^[1-4]$/.test(e.key)) {
-      void rate(GRADES[Number(e.key) - 1] as Grade);
+      fireAndForget(rate(GRADES[Number(e.key) - 1] as Grade));
     }
   });
 

@@ -3,6 +3,7 @@ import "./styles.css";
 import { watchSelections } from "../content/watcher";
 import { DEFAULT_SETTINGS, getSettings, updateSettings } from "../lib/settings";
 import { bindSettingSelects } from "../lib/settingsFields";
+import { fireAndForget } from "../lib/safe";
 
 // Content scripts don't run on extension pages, so the try-it step runs the same watcher here.
 watchSelections({ enabled: () => true, doubleClick: () => false });
@@ -18,10 +19,10 @@ document.querySelectorAll<HTMLButtonElement>(".next").forEach((btn, i) => (btn.o
   go(2);
 };
 
-void getSettings().then((s) => {
+fireAndForget(getSettings().then((s) => {
   bindSettingSelects(s);
   for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="type"]')) {
     radio.checked = radio.value === s.arabicType;
-    radio.onchange = () => void updateSettings({ arabicType: radio.value as typeof s.arabicType });
+    radio.onchange = () => fireAndForget(updateSettings({ arabicType: radio.value as typeof s.arabicType }));
   }
-});
+}));

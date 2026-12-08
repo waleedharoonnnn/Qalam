@@ -1,4 +1,4 @@
-// Splits a vocalized word into runs so root letters can be drawn in the accent color.
+// Shared with /extension. Splits a vocalized word into runs so root letters can be drawn in the accent color.
 
 export type Run = { text: string; root: boolean };
 

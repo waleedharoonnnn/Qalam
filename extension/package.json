@@ -4,12 +4,15 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && vite build && vite build -c vite.content.config.ts",
+    "build": "tsc --noEmit && vite build --mode development && vite build -c vite.content.config.ts",
+    "build:prod": "tsc --noEmit && vite build --mode production && vite build -c vite.content.config.ts",
+    "package": "npm run build:prod && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/package.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "devDependencies": {
     "@types/chrome": "^0.3.10",
+    "fflate": "^0.8.4",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"

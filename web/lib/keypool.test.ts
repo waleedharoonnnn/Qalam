@@ -13,26 +13,30 @@ const fakeRedis = {
     return "OK";
   },
   pipeline() {
-    const ops: (() => void)[] = [];
+    const ops: (() => unknown)[] = [];
     const p = {
       incrby(key: string, by: number) {
-        ops.push(() => store.set(key, Number(store.get(key) ?? 0) + by));
+        ops.push(() => {
+          const next = Number(store.get(key) ?? 0) + by;
+          store.set(key, next);
+          return next;
+        });
         return p;
       },
       expire(key: string, ttl: number) {
-        ops.push(() => ttls.set(key, ttl));
+        ops.push(() => (ttls.set(key, ttl), 1));
         return p;
       },
       set(key: string, value: number, opts?: { ex?: number }) {
         ops.push(() => {
           store.set(key, value);
           if (opts?.ex) ttls.set(key, opts.ex);
+          return "OK";
         });
         return p;
       },
       async exec() {
-        ops.forEach((op) => op());
-        return [];
+        return ops.map((op) => op());
       },
     };
     return p;
@@ -158,6 +162,17 @@ describe("callModel", () => {
 
     expect(store.get(`kp:tok:min:a:${MINUTE}`)).toBe(2000); // 8000 - 6000
     expect(store.get(`kp:req:day:a:${DATE}`)).toBe(10); // 1000 - 990
+  });
+
+  it("never lets a header lower the requests an entry has counted (keys sharing one account)", async () => {
+    // Two entries split one Groq account: per-entry rpd 500, but Groq reports the
+    // account's remaining requests out of 1000.
+    const { callModel } = await load([{ ...entry("a"), limits: { ...entry("a").limits, rpd: 500 } }]);
+    store.set(`kp:req:day:a:${DATE}`, 41);
+    fetchMock.mockResolvedValueOnce(ok(undefined, 500, { "x-ratelimit-remaining-requests": "958" }));
+    await callModel(input);
+
+    expect(store.get(`kp:req:day:a:${DATE}`)).toBe(42); // own count, not 500 - 958
   });
 
   it("skips cooled-down and disabled entries", async () => {
@@ -301,5 +316,27 @@ describe("header parsing", () => {
   it("falls back to 60s with no headers", async () => {
     const { cooldownSecondsFrom429 } = await load([entry("a")]);
     expect(cooldownSecondsFrom429(new Headers(), NOW)).toBe(60);
+  });
+});
+
+describe("poolStatus", () => {
+  it("reports each entry's status and today's usage, never the key", async () => {
+    const { poolStatus } = await load([entry("a"), entry("b"), entry("c")], 500_000);
+    store.set(`kp:tok:day:a:${DATE}`, 1200);
+    store.set(`kp:req:day:a:${DATE}`, 3);
+    store.set("kp:cool:b", 1);
+    store.set("kp:off:c", 401);
+    store.set(`kp:global:day:${DATE}`, 1200);
+
+    const s = await poolStatus();
+
+    expect(s.entries.map((e) => [e.id, e.status, e.tokensToday, e.requestsToday])).toEqual([
+      ["a", "ok", 1200, 3],
+      ["b", "cooling", 0, 0],
+      ["c", "disabled", 0, 0],
+    ]);
+    expect(s.globalUsed).toBe(1200);
+    expect(s.budget).toBe(500_000);
+    expect(JSON.stringify(s)).not.toContain("secret-");
   });
 });

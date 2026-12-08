@@ -22,7 +22,7 @@ const detailsRoute = await import("./details/route");
 const reportRoute = await import("./report/route");
 const { PoolBusyError } = await import("@/lib/keypool");
 
-const SITE = "https://qalm.vercel.app";
+const SITE = "https://qalam.vercel.app";
 const EXT = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
 const INSTALL = "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e";
 
@@ -84,6 +84,7 @@ describe("POST /api/v1/explain", () => {
     ["non-UUID install id", post("/api/v1/explain", explainBody, { "x-install-id": "abc" })],
     ["malformed JSON", post("/api/v1/explain", "{nope")],
     ["invalid body", post("/api/v1/explain", { ...explainBody, level: "expert" })],
+    ["oversized body", post("/api/v1/explain", { ...explainBody, pad: "x".repeat(20_000) })],
   ])("returns a friendly invalid error for %s", async (_, request) => {
     const res = await explainRoute.POST(request);
     expect(res.status).toBe(400);
@@ -138,6 +139,15 @@ describe("OPTIONS preflight", () => {
 
   it("rejects unknown origins", () => {
     expect(preflight("https://evil.example").status).toBe(403);
+  });
+
+  it("accepts a comma-separated list of extension origins and ignores malformed entries", () => {
+    const dev = "chrome-extension://ponmlkjihgfedcbaponmlkjihgfedcba";
+    vi.stubEnv("ALLOWED_EXTENSION_ORIGIN", ` ${EXT}/ , ${dev}, https://evil.example, *`);
+    expect(preflight(EXT).status).toBe(204);
+    expect(preflight(dev).status).toBe(204);
+    expect(preflight("https://evil.example").status).toBe(403);
+    expect(preflight("*").status).toBe(403);
   });
 
   it("is exported by every route", () => {

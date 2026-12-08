@@ -20,15 +20,15 @@ let host: HTMLElement | null = null;
 let button: HTMLButtonElement | null = null;
 
 function create(): HTMLButtonElement {
-  host = document.createElement("qalm-icon");
+  host = document.createElement("qalam-icon");
   const root = host.attachShadow({ mode: "closed" });
   const style = document.createElement("style");
   style.textContent = STYLE;
   button = document.createElement("button");
   button.type = "button";
   button.textContent = "ق";
-  button.title = "Explain with Qalm";
-  button.setAttribute("aria-label", "Explain with Qalm");
+  button.title = "Explain with Qalam";
+  button.setAttribute("aria-label", "Explain with Qalam");
   // Keep the page selection alive when the button is pressed.
   button.addEventListener("mousedown", (e) => e.preventDefault());
   root.append(style, button);

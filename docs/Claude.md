@@ -3,7 +3,7 @@
 Save this as `CLAUDE.md` in the repo root before the first prompt. Claude Code reads it at the start of every session, so it stays consistent.
 
 ```markdown
-# Qalm (قلم)
+# Qalam (قلم)
 
 Free, open-source Chrome extension for Arabic learners. Highlight Arabic on any page → small ق icon → the side panel explains the word: meaning, academic transliteration, root, pattern (wazn), grammar, word family. Also reverse lookup: any language → Arabic.
 
@@ -115,7 +115,7 @@ Then write /web/scripts/eval.ts: 30 MSA words, 10 Quranic words, 5 sentences, 5 
 
 ```text
 Build the core extension flow from CLAUDE.md.
-- manifest.json: name Qalm, permissions storage, sidePanel, contextMenus; host_permissions only for VITE_API_URL; content script on <all_urls> with all_frames true; command "lookup" with suggested key Alt+Q.
+- manifest.json: name Qalam, permissions storage, sidePanel, contextMenus; host_permissions only for VITE_API_URL; content script on <all_urls> with all_frames true; command "lookup" with suggested key Alt+Q.
 - Content script: on mouseup, if selection has Arabic letters and ≤ 200 chars, show a small round teal ق icon just below the selection end (Shadow DOM so page CSS can't touch it). Hide it on scroll, click elsewhere, Esc, or new selection. Never show it for non-Arabic text. Collect up to 15 words of context on each side.
 - Clicking the icon sends the selection to the service worker, which opens the side panel for that tab immediately (user gesture) and calls /api/v1/explain with x-install-id.
 - Side panel: layer 1 as in CLAUDE.md, loading skeleton, friendly errors (limit reached: "You've used today's free lookups. Come back tomorrow or add your own free Groq key in settings.").
@@ -132,13 +132,13 @@ In the side panel add the collapsible "How it's built" and "Word family" section
 **7. Other ways in, popup and settings**
 
 ```text
-Add: right-click menu "Look up with Qalm" (works for any language, reverse lookup when not Arabic); the Alt+Q command (looks up the current selection, any language); toolbar popup with a search box (any language), level and language selectors, Arabic type, and "Disable on this site" (stored per hostname, content script respects it). Options page: all settings, double-click to look up (off by default), own Groq key field with a "Test key" button (own-key mode calls Groq directly from the service worker using the same prompts, local cap 300/day), privacy link. Settings in chrome.storage.sync, own key in chrome.storage.local only.
+Add: right-click menu "Look up with Qalam" (works for any language, reverse lookup when not Arabic); the Alt+Q command (looks up the current selection, any language); toolbar popup with a search box (any language), level and language selectors, Arabic type, and "Disable on this site" (stored per hostname, content script respects it). Options page: all settings, double-click to look up (off by default), own Groq key field with a "Test key" button (own-key mode calls Groq directly from the service worker using the same prompts, local cap 300/day), privacy link. Settings in chrome.storage.sync, own key in chrome.storage.local only.
 ```
 
 **8. Onboarding and rating prompt**
 
 ```text
-On install, open welcome.html: screen 1 level + explanation language (with a clear "Skip, use defaults" button), screen 2 Arabic type (MSA / Quranic / Auto), screen 3 a sample Arabic sentence to try highlighting, plus a tip to pin Qalm to the toolbar. Defaults: beginner, English, auto. After the 6th successful lookup, show once in the side panel a small dismissible card asking for a Chrome Web Store rating (link placeholder).
+On install, open welcome.html: screen 1 level + explanation language (with a clear "Skip, use defaults" button), screen 2 Arabic type (MSA / Quranic / Auto), screen 3 a sample Arabic sentence to try highlighting, plus a tip to pin Qalam to the toolbar. Defaults: beginner, English, auto. After the 6th successful lookup, show once in the side panel a small dismissible card asking for a Chrome Web Store rating (link placeholder).
 ```
 
 **9. Saved words and review**
@@ -176,5 +176,5 @@ Prepare /web for Vercel (project root /web) and list every env var to add in the
 **14. Hardening and store package**
 
 ```text
-Review the whole repo for: secrets in the extension bundle or Git history, missing validation, unhandled promise rejections, CORS mistakes, and broader permissions than needed. Fix and list what you changed. Add `npm run package` in /extension that builds with the production URL and zips dist as qalm-v{version}.zip. Create icons (teal ق) at 16/32/48/128 px. Write STORE_LISTING.md: 132-character summary, full description (mention both "Qalm" and "Qalam"), single-purpose statement, and one justification sentence per permission.
+Review the whole repo for: secrets in the extension bundle or Git history, missing validation, unhandled promise rejections, CORS mistakes, and broader permissions than needed. Fix and list what you changed. Add `npm run package` in /extension that builds with the production URL and zips dist as qalam-v{version}.zip. Create icons (teal ق) at 16/32/48/128 px. Write STORE_LISTING.md: 132-character summary, full description (mention the name "Qalam" and its meaning, قلم = pen), single-purpose statement, and one justification sentence per permission.
 ```

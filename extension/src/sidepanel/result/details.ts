@@ -2,6 +2,7 @@ import type { Details, ResolvedType } from "@shared/schemas";
 import { ar, h } from "../../lib/dom";
 import { ask, requestLookup, type Reply } from "../../lib/messages";
 import { rootLetters, rootWord } from "./headword";
+import { fireAndForget } from "../../lib/safe";
 
 /**
  * "How it's built" and "Word family": both come from one /details call, made only
@@ -19,10 +20,10 @@ export function detailsSections(word: string, type: ResolvedType): HTMLElement[]
       const reply = await load();
       if (reply.ok) return body.replaceChildren(...render(reply.data));
       pending = null; // allow a retry
-      const retry = h("button", { class: "link", onclick: () => void fill() }, "Try again");
+      const retry = h("button", { class: "link", onclick: () => fireAndForget(fill()) }, "Try again");
       body.replaceChildren(h("p", {}, reply.error.message), retry);
     };
-    el.addEventListener("toggle", () => el.open && !body.hasChildNodes() && void fill());
+    el.addEventListener("toggle", () => el.open && !body.hasChildNodes() && fireAndForget(fill()));
     return el;
   };
 

@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { callModel } from "./keypool";
+import { recordModelCall } from "./usage";
 import type { PromptOptions } from "./prompts";
 import type {
   Context,
@@ -42,7 +43,8 @@ async function run<S extends z.ZodType>(t: AiTask<S>): Promise<z.output<S>> {
   ];
   const estimateTokens = estimate(t.system + t.user, t.maxTokens);
   for (let i = 0; i < ATTEMPTS; i++) {
-    const { content } = await callModel({ messages, maxTokens: t.maxTokens, estimateTokens });
+    const { content, usage } = await callModel({ messages, maxTokens: t.maxTokens, estimateTokens });
+    recordModelCall(usage.totalTokens);
     const parsed = parseTaskOutput(t, content);
     if (parsed !== undefined) return parsed;
   }

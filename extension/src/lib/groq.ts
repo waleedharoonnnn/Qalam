@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseTaskOutput, type AiTask } from "@shared/tasks";
-import { MESSAGES, QalmError } from "./errors";
+import { MESSAGES, QalamError } from "./errors";
 
 // Own-key mode: requests go straight from the extension to Groq with the same prompts
 // and schemas as the server.
@@ -19,7 +19,7 @@ export async function runGroq<S extends z.ZodType>(task: AiTask<S>, apiKey: stri
     const parsed = parseTaskOutput(task, await chat(task, apiKey));
     if (parsed !== undefined) return parsed;
   }
-  throw new QalmError("busy", MESSAGES.ownKeyBusy);
+  throw new QalamError("busy", MESSAGES.ownKeyBusy);
 }
 
 async function chat(task: AiTask<z.ZodType>, apiKey: string): Promise<string> {
@@ -36,10 +36,10 @@ async function chat(task: AiTask<z.ZodType>, apiKey: string): Promise<string> {
       response_format: { type: "json_object" },
     }),
   });
-  if (res.status === 401 || res.status === 403) throw new QalmError("invalid", MESSAGES.ownKeyInvalid);
-  if (!res.ok) throw new QalmError("busy", MESSAGES.ownKeyBusy);
+  if (res.status === 401 || res.status === 403) throw new QalamError("invalid", MESSAGES.ownKeyInvalid);
+  if (!res.ok) throw new QalamError("busy", MESSAGES.ownKeyBusy);
   const completion = Completion.safeParse(await res.json().catch(() => undefined));
-  if (!completion.success) throw new QalmError("busy", MESSAGES.ownKeyBusy);
+  if (!completion.success) throw new QalamError("busy", MESSAGES.ownKeyBusy);
   return completion.data.choices[0]?.message.content ?? "";
 }
 
@@ -64,6 +64,6 @@ async function groqFetch(path: string, apiKey: string, init: RequestInit): Promi
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
-    throw new QalmError("offline", MESSAGES.offline);
+    throw new QalamError("offline", MESSAGES.offline);
   }
 }

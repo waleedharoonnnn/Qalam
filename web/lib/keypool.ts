@@ -103,35 +103,13 @@ export class PoolBusyError extends Error {
 }
 
 export async function callModel(input: CallModelInput): Promise<CallModelResult> {
-  const { KEY_POOL, DAILY_GLOBAL_TOKEN_BUDGET } = getConfig();
-  const redis = getRedis();
-  const now = Date.now();
+  const { entries, globalUsed, budget } = await readState(Date.now());
+  if (globalUsed + input.estimateTokens > budget) throw new PoolBusyError("budget");
 
-  const stateKeys = KEY_POOL.flatMap((e) => [
-    keys.tokMin(e.id, now),
-    keys.tokDay(e.id, now),
-    keys.reqDay(e.id, now),
-    keys.cool(e.id),
-    keys.off(e.id),
-  ]);
-  const values = await redis.mget<(number | string | null)[]>(keys.globalDay(now), ...stateKeys);
-  const num = (i: number) => Number(values[i] ?? 0) || 0;
-
-  if (num(0) + input.estimateTokens > DAILY_GLOBAL_TOKEN_BUDGET) throw new PoolBusyError("budget");
-
-  const candidates = KEY_POOL.map((entry, i) => {
-    const base = 1 + i * 5;
-    return {
-      entry,
-      tokMin: num(base),
-      tokDay: num(base + 1),
-      reqDay: num(base + 2),
-      unavailable: values[base + 3] != null || values[base + 4] != null,
-    };
-  })
+  const candidates = entries
     .filter(
       (c) =>
-        !c.unavailable &&
+        c.status === "ok" &&
         c.tokMin + input.estimateTokens <= c.entry.limits.tpm &&
         c.tokDay + input.estimateTokens <= c.entry.limits.tpd &&
         c.reqDay + 1 <= c.entry.limits.rpd,
@@ -143,6 +121,59 @@ export async function callModel(input: CallModelInput): Promise<CallModelResult>
     if (result) return result;
   }
   throw new PoolBusyError("exhausted");
+}
+
+export type EntryStatus = "ok" | "cooling" | "disabled";
+
+export type PoolStatus = {
+  entries: {
+    id: string;
+    model: string;
+    status: EntryStatus;
+    tokensToday: number;
+    requestsToday: number;
+    limits: Entry["limits"];
+  }[];
+  globalUsed: number;
+  budget: number;
+};
+
+/** Today's usage and health of every entry, for /admin and the prefill script. Never includes keys. */
+export async function poolStatus(now = Date.now()): Promise<PoolStatus> {
+  const { entries, globalUsed, budget } = await readState(now);
+  return {
+    entries: entries.map((c) => ({
+      id: c.entry.id,
+      model: c.entry.model,
+      status: c.status,
+      tokensToday: c.tokDay,
+      requestsToday: c.reqDay,
+      limits: c.entry.limits,
+    })),
+    globalUsed,
+    budget,
+  };
+}
+
+/** One MGET for the global counter and every entry's counters and flags. */
+async function readState(now: number) {
+  const { KEY_POOL, DAILY_GLOBAL_TOKEN_BUDGET } = getConfig();
+  const stateKeys = KEY_POOL.flatMap((e) => [
+    keys.tokMin(e.id, now),
+    keys.tokDay(e.id, now),
+    keys.reqDay(e.id, now),
+    keys.cool(e.id),
+    keys.off(e.id),
+  ]);
+  const values = await getRedis().mget<(number | string | null)[]>(keys.globalDay(now), ...stateKeys);
+  const num = (i: number) => Number(values[i] ?? 0) || 0;
+
+  const entries = KEY_POOL.map((entry, i) => {
+    const base = 1 + i * 5;
+    const status: EntryStatus = values[base + 4] != null ? "disabled" : values[base + 3] != null ? "cooling" : "ok";
+    return { entry, tokMin: num(base), tokDay: num(base + 1), reqDay: num(base + 2), status };
+  });
+  return { entries, globalUsed: num(0), budget: DAILY_GLOBAL_TOKEN_BUDGET };
 }
 
 // ─── One attempt against one entry ───────────────────────────────────────────
@@ -228,26 +259,32 @@ async function attempt(entry: Entry, input: CallModelInput): Promise<CallModelRe
 
 async function recordUsage(entry: Entry, tokens: number, headers: Headers) {
   const now = Date.now();
-  const p = getRedis().pipeline();
+  const redis = getRedis();
+  const p = redis.pipeline();
   const add = (key: string, by: number, ttl: number) => p.incrby(key, by).expire(key, ttl);
 
   add(keys.tokMin(entry.id, now), tokens, MINUTE_TTL_S);
-  add(keys.tokDay(entry.id, now), tokens, DAY_TTL_S);
   add(keys.reqDay(entry.id, now), 1, DAY_TTL_S);
+  add(keys.tokDay(entry.id, now), tokens, DAY_TTL_S);
   add(keys.globalDay(now), tokens, DAY_TTL_S);
+  const [tokMin, , reqDay] = (await p.exec<unknown[]>()).map(Number);
 
-  // Provider headers are the source of truth when present (Groq semantics:
-  // tokens = per-minute window, requests = per-day window).
-  const remTokens = intHeader(headers, "x-ratelimit-remaining-tokens");
-  if (remTokens != null) {
-    p.set(keys.tokMin(entry.id, now), Math.max(0, entry.limits.tpm - remTokens), { ex: MINUTE_TTL_S });
+  // Provider headers (Groq: tokens = per-minute window, requests = per-day window) can
+  // only raise our own counts, never lower them. They describe the provider account,
+  // which may be shared by several entries with smaller per-entry limits, so a large
+  // "remaining" must not erase the requests this entry has already made.
+  const fromHeader = (name: string, limit: number) => {
+    const remaining = intHeader(headers, name);
+    return remaining == null ? 0 : limit - remaining;
+  };
+  const usedTokMin = fromHeader("x-ratelimit-remaining-tokens", entry.limits.tpm);
+  const usedReqDay = fromHeader("x-ratelimit-remaining-requests", entry.limits.rpd);
+  if (usedTokMin > (tokMin ?? 0) || usedReqDay > (reqDay ?? 0)) {
+    const q = redis.pipeline();
+    if (usedTokMin > (tokMin ?? 0)) q.set(keys.tokMin(entry.id, now), usedTokMin, { ex: MINUTE_TTL_S });
+    if (usedReqDay > (reqDay ?? 0)) q.set(keys.reqDay(entry.id, now), usedReqDay, { ex: DAY_TTL_S });
+    await q.exec();
   }
-  const remRequests = intHeader(headers, "x-ratelimit-remaining-requests");
-  if (remRequests != null) {
-    p.set(keys.reqDay(entry.id, now), Math.max(0, entry.limits.rpd - remRequests), { ex: DAY_TTL_S });
-  }
-
-  await p.exec();
 }
 
 async function cooldown(entry: Entry, seconds: number) {

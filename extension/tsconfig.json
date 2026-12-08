@@ -30,6 +30,7 @@
     "vite.config.ts",
     "vite.content.config.ts",
     "vite.shared.ts",
-    "vitest.config.ts"
+    "vitest.config.ts",
+    "scripts"
   ]
 }

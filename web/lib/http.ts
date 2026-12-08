@@ -6,9 +6,9 @@ import { InstallId, type ErrorCode, type ErrorResponse } from "./schemas";
 
 const MESSAGES: Record<ErrorCode, string> = {
   limit: "You've used today's free lookups. Come back tomorrow or add your own free Groq key in settings.",
-  busy: "Qalm is busy right now. Please try again in a minute.",
-  invalid: "Qalm couldn't read that request. Try selecting a single word or a shorter phrase.",
-  offline: "Qalm can't reach its servers right now. Please try again shortly.",
+  busy: "Qalam is busy right now. Please try again in a minute.",
+  invalid: "Qalam couldn't read that request. Try selecting a single word or a shorter phrase.",
+  offline: "Qalam can't reach its servers right now. Please try again shortly.",
 };
 
 const STATUS: Record<ErrorCode, number> = { limit: 429, busy: 503, invalid: 400, offline: 503 };
@@ -27,11 +27,17 @@ export function enforce(result: LimitResult): void {
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
 
-/** Allowed: the extension origin and the site's own origin. */
+/**
+ * Allowed: the site's own origin and the extension origin(s). ALLOWED_EXTENSION_ORIGIN
+ * may list several, comma-separated (e.g. the store build and an unpacked dev build).
+ */
 function allowedOrigins(req: Request): string[] {
   const own = new URL(req.url).origin;
-  const ext = process.env.ALLOWED_EXTENSION_ORIGIN?.trim();
-  return ext ? [own, ext] : [own];
+  const ext = (process.env.ALLOWED_EXTENSION_ORIGIN ?? "")
+    .split(",")
+    .map((o) => o.trim().replace(/\/+$/, ""))
+    .filter((o) => /^chrome-extension:\/\/[a-p]{32}$/.test(o));
+  return [own, ...ext];
 }
 
 /**
@@ -58,13 +64,23 @@ export function preflight(req: Request): Response {
 
 // ─── Handler wrapper ─────────────────────────────────────────────────────────
 
+const MAX_BODY_CHARS = 16_000;
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
 export type ApiContext = { installId: string; ip: string };
 
 /** Vercel sets x-real-ip / x-forwarded-for; fall back to a shared bucket. */
-function clientIp(req: Request): string {
-  const real = req.headers.get("x-real-ip")?.trim();
+export function clientIp(headers: Headers): string {
+  const real = headers.get("x-real-ip")?.trim();
   if (real) return real;
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }
 
 function error(code: ErrorCode, headers: Headers): Response {
@@ -87,11 +103,14 @@ export function api<S extends z.ZodType>(
     const installId = InstallId.safeParse(req.headers.get("x-install-id"));
     if (!installId.success) return error("invalid", headers);
 
-    const body = schema.safeParse(await req.json().catch(() => undefined));
+    // Valid bodies are a few KB at most (200-char selection, 15 words of context each side).
+    const text = await req.text().catch(() => "");
+    if (text.length > MAX_BODY_CHARS) return error("invalid", headers);
+    const body = schema.safeParse(safeJson(text));
     if (!body.success) return error("invalid", headers);
 
     try {
-      const result = await handler(body.data, { installId: installId.data, ip: clientIp(req) });
+      const result = await handler(body.data, { installId: installId.data, ip: clientIp(req.headers) });
       return Response.json(result ?? { ok: true }, { headers });
     } catch (e) {
       if (e instanceof LimitError) {

@@ -59,7 +59,7 @@ export const DetailsRequest = z.object({
 });
 
 export const ReportRequest = z.object({
-  word: Word, // may be a reverse-lookup query in any language
+  word: Selection, // a word, a sentence, or a reverse-lookup query in any language
   answer: z.string().trim().min(1).max(2000),
   note: z.string().trim().max(500).default(""),
 });
@@ -73,6 +73,8 @@ export type ReportRequest = z.output<typeof ReportRequest>;
 const Short = z.string().trim().min(1).max(80);
 const Text = z.string().trim().min(1).max(400);
 const OptionalText = z.string().trim().max(400).optional();
+/** AI transliterations: Latin script only, which catches swapped or untransliterated fields. */
+const Translit = Short.refine((s) => !hasArabic(s), "Transliteration must not contain Arabic script");
 
 /** Arabic base letters ء–غ and ف–ي (excludes tatweel U+0640 and tashkeel). */
 const NOT_ROOT_LETTER = /[^\u0621-\u063A\u0641-\u064A]/g;
@@ -90,11 +92,11 @@ const Pattern = z.string().trim().max(40);
 
 export const Layer1Compact = z.object({
   v: Short, // vocalized headword
-  t: Short, // academic transliteration
+  t: Translit, // academic transliteration
   r: Root,
   p: Pattern, // wazn
   m: Text, // meaning in context
-  a: z.array(z.object({ v: Short, t: Short, m: Text })).max(3).default([]), // "also possible"
+  a: z.array(z.object({ v: Short, t: Translit, m: Text })).max(3).default([]), // "also possible"
   n: OptionalText, // note (e.g. classical vs modern meaning)
 });
 
@@ -211,7 +213,7 @@ export const DetailsCompact = z.object({
       tb: z.array(z.object({ p: z.enum(keys(PERSON_NAMES)), v: Short })).max(4), // past table
     })
     .optional(),
-  fam: z.array(z.object({ v: Short, t: Short, m: Text })).max(4), // word family
+  fam: z.array(z.object({ v: Short, t: Translit, m: Text })).max(4), // word family
 });
 
 const Verb = z.object({
@@ -292,11 +294,11 @@ export const DetailsTextFromAI = DetailsTextCompact.transform(
 
 // ─── Cache entries ───────────────────────────────────────────────────────────
 
-/** v1:facts:{type}:{normWord} */
+/** v2:facts:{type}:{normWord} */
 export const FactsEntry = z.object({ word: WordFacts.optional(), details: DetailsFacts.optional() });
 export type FactsEntry = z.infer<typeof FactsEntry>;
 
-/** v1:explain:{lang}:{level}:{type}:{normWord} */
+/** v2:explain:{lang}:{level}:{type}:{normWord} */
 export const ExplainEntry = z.object({ word: Explanation.optional(), details: DetailsText.optional() });
 export type ExplainEntry = z.infer<typeof ExplainEntry>;
 

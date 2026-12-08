@@ -7,7 +7,7 @@ import {
   type ExplainRequest,
   type ReportRequest,
 } from "@shared/schemas";
-import { QalmError } from "./errors";
+import { QalamError } from "./errors";
 import { getInstallId } from "./installId";
 
 export const API_URL = import.meta.env.VITE_API_URL;
@@ -29,16 +29,16 @@ async function post<S extends z.ZodType>(path: string, body: unknown, schema: S 
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
-    throw new QalmError("offline");
+    throw new QalamError("offline");
   }
   const json: unknown = await res.json().catch(() => undefined);
   if (!res.ok) {
     const err = ErrorResponse.safeParse(json);
-    if (err.success) throw new QalmError(err.data.code, err.data.message);
-    throw new QalmError(res.status === 429 ? "limit" : "busy");
+    if (err.success) throw new QalamError(err.data.code, err.data.message);
+    throw new QalamError(res.status === 429 ? "limit" : "busy");
   }
   if (!schema) return undefined as z.output<S>;
   const parsed = schema.safeParse(json);
-  if (!parsed.success) throw new QalmError("busy");
+  if (!parsed.success) throw new QalamError("busy");
   return parsed.data as z.output<S>;
 }

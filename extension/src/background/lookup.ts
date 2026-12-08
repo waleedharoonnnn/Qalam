@@ -15,14 +15,16 @@ const setState = (state: LookupState) => chrome.storage.session.set({ [LOOKUP_KE
 export async function runLookup(request: LookupRequest): Promise<void> {
   const id = crypto.randomUUID();
   currentId = id;
-  await setState({ status: "loading", id, request });
   try {
+    await setState({ status: "loading", id, request });
     const result = await explain(request);
-    await recordSuccess();
     if (currentId === id) await setState({ status: "done", id, request, result });
   } catch (e) {
     if (currentId === id) await setState({ status: "error", id, request, error: toErrorResponse(e) });
+    return;
   }
+  // Only feeds the rating prompt: a failure here must not turn a good result into an error.
+  await recordSuccess().catch(() => {});
 }
 
 /** Shows a friendly message in the panel without calling anything. */

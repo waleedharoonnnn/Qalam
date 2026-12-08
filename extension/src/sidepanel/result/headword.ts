@@ -1,5 +1,5 @@
 import { h } from "../../lib/dom";
-import { rootRuns } from "../../lib/rootMarkup";
+import { rootRuns } from "@shared/rootMarkup";
 
 /** Vocalized Arabic with the root letters drawn in the accent color. */
 export function rootWord(vocalized: string, root: string[], className = ""): HTMLSpanElement {

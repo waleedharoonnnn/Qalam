@@ -1,5 +1,5 @@
 {
-  "name": "qalm",
+  "name": "qalam",
   "private": true,
   "workspaces": ["web", "extension"],
   "scripts": {

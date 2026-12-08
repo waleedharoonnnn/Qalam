@@ -1,6 +1,6 @@
 import { h } from "../../lib/dom";
 
-// TODO(step 14): replace with the real Chrome Web Store listing URL once published.
+// TODO: the real store listing URL (its item ID appears after the first draft upload, see docs/Deploy.md).
 const RATING_URL = "https://chromewebstore.google.com/";
 
 /** One-time, dismissible request for a store rating. */
@@ -8,12 +8,12 @@ export function ratingCard(): HTMLElement {
   const card = h("aside", { class: "card rating" });
   const close = () => card.remove();
   card.append(
-    h("p", {}, "Enjoying Qalm? A quick rating helps other learners find it."),
+    h("p", {}, "Enjoying Qalam? A quick rating helps other learners find it."),
     h(
       "div",
       { class: "actions" },
       h("button", { onclick: close }, "No thanks"),
-      h("a", { class: "button primary", href: RATING_URL, target: "_blank", rel: "noopener", onclick: close }, "Rate Qalm"),
+      h("a", { class: "button primary", href: RATING_URL, target: "_blank", rel: "noopener", onclick: close }, "Rate Qalam"),
     ),
   );
   return card;
