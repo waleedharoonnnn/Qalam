@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installFakeChrome } from "../test/fakeChrome";
-import { QalamError } from "../lib/errors";
+import { QalmError } from "../lib/errors";
 import { explain } from "./explain";
 
 const layer1 = {
@@ -37,13 +37,13 @@ const request = (selection: string, extra = {}) => ({
 });
 const sentBody = (i = 0) => JSON.parse(String(fetchMock.mock.calls[i]?.[1]?.body)) as Record<string, unknown>;
 
-describe("explain via the Qalam server", () => {
+describe("explain via the Qalm server", () => {
   it("posts only the allowed fields with the install ID, then serves repeats from the local cache", async () => {
     fetchMock.mockResolvedValueOnce(json({ mode: "word", result: layer1 }));
     const first = await explain(request("«كتابا»"));
 
     const [url, init] = fetchMock.mock.calls[0] ?? [];
-    expect(url).toBe("https://qalam.test/api/v1/explain");
+    expect(url).toBe("https://qalm.test/api/v1/explain");
     expect(new Headers(init?.headers).get("x-install-id")).toBe(INSTALL_ID);
     expect(sentBody()).toEqual({
       selection: "كتابا",
@@ -71,7 +71,7 @@ describe("explain via the Qalam server", () => {
 
   it("passes on the server's friendly error", async () => {
     fetchMock.mockResolvedValueOnce(json({ code: "limit", message: "Come back tomorrow." }, 429));
-    await expect(explain(request("كتاب"))).rejects.toEqual(new QalamError("limit", "Come back tomorrow."));
+    await expect(explain(request("كتاب"))).rejects.toEqual(new QalmError("limit", "Come back tomorrow."));
   });
 
   it("treats an invalid server response as busy and an unreachable server as offline", async () => {

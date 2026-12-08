@@ -1,5 +1,5 @@
 /**
- * Zips dist/ as qalam-v{version}.zip for the Chrome Web Store.
+ * Zips dist/ as qalm-v{version}.zip for the Chrome Web Store.
  * Run via `npm run package`, which first makes the production build.
  */
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -29,6 +29,6 @@ for (const path of files(dist)) {
   entries[relative(dist, path).replaceAll("\\", "/")] = readFileSync(path);
 }
 
-const out = join(root, `qalam-v${version}.zip`);
+const out = join(root, `qalm-v${version}.zip`);
 writeFileSync(out, zipSync(entries, { level: 9 }));
 console.log(`${relative(root, out)}: ${Object.keys(entries).length} files, ${(statSync(out).size / 1024).toFixed(0)} KB`);

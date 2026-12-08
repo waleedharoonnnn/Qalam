@@ -1,4 +1,4 @@
-# Qalam (قلم)
+# Qalm (قلم)
 
 Free, open-source Chrome extension for Arabic learners. Highlight Arabic on any page → small ق icon → the side panel explains the word: meaning, academic transliteration, root, pattern (wazn), grammar, word family. Also reverse lookup: any language → Arabic.
 

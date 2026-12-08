@@ -6,9 +6,9 @@ import { InstallId, type ErrorCode, type ErrorResponse } from "./schemas";
 
 const MESSAGES: Record<ErrorCode, string> = {
   limit: "You've used today's free lookups. Come back tomorrow or add your own free Groq key in settings.",
-  busy: "Qalam is busy right now. Please try again in a minute.",
-  invalid: "Qalam couldn't read that request. Try selecting a single word or a shorter phrase.",
-  offline: "Qalam can't reach its servers right now. Please try again shortly.",
+  busy: "Qalm is busy right now. Please try again in a minute.",
+  invalid: "Qalm couldn't read that request. Try selecting a single word or a shorter phrase.",
+  offline: "Qalm can't reach its servers right now. Please try again shortly.",
 };
 
 const STATUS: Record<ErrorCode, number> = { limit: 429, busy: 503, invalid: 400, offline: 503 };

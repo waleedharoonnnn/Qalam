@@ -64,7 +64,7 @@ export function savedView(root: HTMLElement, onOpen: () => void): { refresh: () 
 
   search.oninput = render;
   group.onchange = render;
-  exportBtn.onclick = () => download(toAnkiCsv(words), "qalam-saved-words.csv");
+  exportBtn.onclick = () => download(toAnkiCsv(words), "qalm-saved-words.csv");
 
   const refresh = async () => {
     words = await listSaved();

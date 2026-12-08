@@ -3,7 +3,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 // Stateless admin session: the cookie holds "<expiry>.<HMAC(expiry)>" keyed by
 // ADMIN_PASSWORD, so changing the password signs everyone out.
 
-export const SESSION_COOKIE = "qalam_admin";
+export const SESSION_COOKIE = "qalm_admin";
 export const SESSION_TTL_S = 12 * 60 * 60;
 
 /** The configured password, or null when /admin is disabled (unset or too short). */
@@ -13,7 +13,7 @@ export function adminPassword(): string | null {
 }
 
 const sign = (password: string, expiry: number) =>
-  createHmac("sha256", password).update(`qalam-admin:${expiry}`).digest("base64url");
+  createHmac("sha256", password).update(`qalm-admin:${expiry}`).digest("base64url");
 
 /** Constant-time comparison of any two strings (hashed first so lengths match). */
 function equal(a: string, b: string): boolean {

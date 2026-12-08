@@ -20,7 +20,7 @@ function render(s: Settings) {
       ? s.disabledSites.map((site) =>
           h("li", {}, site, h("button", { class: "link", onclick: () => fireAndForget(setSiteDisabled(site, false)) }, "Enable")),
         )
-      : [h("li", { class: "hint" }, "None. Use the toolbar popup to turn Qalam off on a site.")]),
+      : [h("li", { class: "hint" }, "None. Use the toolbar popup to turn Qalm off on a site.")]),
   );
 }
 
@@ -49,7 +49,7 @@ async function check(): Promise<KeyTest | null> {
     return null;
   }
   if (!(await requestGroqAccess())) {
-    setStatus("Qalam needs permission to talk to api.groq.com to use your key.", false);
+    setStatus("Qalm needs permission to talk to api.groq.com to use your key.", false);
     return null;
   }
   setStatus("Checking…");
@@ -69,7 +69,7 @@ removeBtn.onclick = async () => {
   await removeOwnKey();
   input.value = "";
   removeBtn.hidden = true;
-  setStatus("Removed. Qalam is back to the free shared service.");
+  setStatus("Removed. Qalm is back to the free shared service.");
 };
 
 // ─── Init ────────────────────────────────────────────────────────────────────

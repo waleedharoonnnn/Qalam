@@ -3,8 +3,8 @@ import Link from "next/link";
 import { CONTACT_EMAIL, PRIVACY_UPDATED } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Privacy — Qalam",
-  description: "What Qalam sends, what it stores, and what it never does.",
+  title: "Privacy — Qalm",
+  description: "What Qalm sends, what it stores, and what it never does.",
 };
 
 function Part({ title, children }: { title: string; children: React.ReactNode }) {
@@ -20,22 +20,22 @@ export default function Privacy() {
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
       <Link href="/" className="text-accent hover:underline">
-        ← Qalam
+        ← Qalm
       </Link>
       <h1 className="mt-6 text-3xl font-bold">Privacy</h1>
       <p className="mt-2 text-gray-500">Last updated: {PRIVACY_UPDATED}</p>
       <p className="mt-6 text-lg text-gray-700">
-        Short version: Qalam sends only the text you ask about, never knows who you are, and keeps your saved words in
+        Short version: Qalm sends only the text you ask about, never knows who you are, and keeps your saved words in
         your own browser.
       </p>
 
       <Part title="What is sent when you look something up">
         <ul className="list-disc space-y-1 pl-5">
           <li>The text you selected or typed (up to 200 characters).</li>
-          <li>Up to 15 words before and after it, so Qalam can pick the right meaning.</li>
+          <li>Up to 15 words before and after it, so Qalm can pick the right meaning.</li>
           <li>Your settings: level, explanation language and Arabic type.</li>
           <li>
-            A random install ID, created when you install Qalam (or first use this website). It is not linked to your
+            A random install ID, created when you install Qalm (or first use this website). It is not linked to your
             name, email or Google account.
           </li>
         </ul>
@@ -44,12 +44,12 @@ export default function Privacy() {
 
       <Part title="Where it goes">
         <p>
-          Qalam&apos;s server forwards the text to one of the AI providers it uses to write explanations (for example
+          Qalm&apos;s server forwards the text to one of the AI providers it uses to write explanations (for example
           Groq). They receive the text and context only, not your install ID.
         </p>
         <p>
           <strong>Own-key mode:</strong> if you add your own Groq key in settings, lookups go directly from your
-          browser to Groq and never pass through Qalam&apos;s server. Your key stays in your browser.
+          browser to Groq and never pass through Qalm&apos;s server. Your key stays in your browser.
         </p>
       </Part>
 
@@ -77,15 +77,15 @@ export default function Privacy() {
       <Part title="What stays on your device">
         <p>
           Your saved words, review schedule and recent results are stored in your browser by the extension. They are
-          never uploaded to Qalam. Removing the extension deletes them.
+          never uploaded to Qalm. Removing the extension deletes them.
         </p>
         <p>
-          Your settings (level, language, Arabic type, sites where Qalam is off) use Chrome&apos;s built-in sync, so
-          they follow you to your other Chrome browsers if you have Chrome sync turned on. Qalam&apos;s server never sees them.
+          Your settings (level, language, Arabic type, sites where Qalm is off) use Chrome&apos;s built-in sync, so
+          they follow you to your other Chrome browsers if you have Chrome sync turned on. Qalm&apos;s server never sees them.
         </p>
       </Part>
 
-      <Part title="What Qalam never does">
+      <Part title="What Qalm never does">
         <p>No ads, no tracking, no selling or sharing of data, no accounts.</p>
       </Part>
 

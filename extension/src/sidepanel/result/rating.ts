@@ -8,12 +8,12 @@ export function ratingCard(): HTMLElement {
   const card = h("aside", { class: "card rating" });
   const close = () => card.remove();
   card.append(
-    h("p", {}, "Enjoying Qalam? A quick rating helps other learners find it."),
+    h("p", {}, "Enjoying Qalm? A quick rating helps other learners find it."),
     h(
       "div",
       { class: "actions" },
       h("button", { onclick: close }, "No thanks"),
-      h("a", { class: "button primary", href: RATING_URL, target: "_blank", rel: "noopener", onclick: close }, "Rate Qalam"),
+      h("a", { class: "button primary", href: RATING_URL, target: "_blank", rel: "noopener", onclick: close }, "Rate Qalm"),
     ),
   );
   return card;

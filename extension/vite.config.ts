@@ -8,7 +8,7 @@ const root = resolve(import.meta.dirname, "src");
 
 function manifest(url: string): Plugin {
   return {
-    name: "qalam-manifest",
+    name: "qalm-manifest",
     generateBundle() {
       this.emitFile({
         type: "asset",

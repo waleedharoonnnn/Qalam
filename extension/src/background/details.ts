@@ -2,7 +2,7 @@ import { normalizeArabic } from "@shared/normalize";
 import { Details, DetailsRequest, type ResolvedType } from "@shared/schemas";
 import { detailsTask } from "@shared/tasks";
 import { detailsApi } from "../lib/api";
-import { MESSAGES, QalamError } from "../lib/errors";
+import { MESSAGES, QalmError } from "../lib/errors";
 import { runGroq } from "../lib/groq";
 import { getOwnKey } from "../lib/ownKey";
 import { getCached, putCached } from "../lib/resultCache";
@@ -12,7 +12,7 @@ import { getSettings } from "../lib/settings";
 export async function getDetails(word: string, type: ResolvedType): Promise<Details> {
   const { lang, level } = await getSettings();
   const parsed = DetailsRequest.safeParse({ word, lang, level, arabicType: type });
-  if (!parsed.success) throw new QalamError("invalid", MESSAGES.noArabic);
+  if (!parsed.success) throw new QalmError("invalid", MESSAGES.noArabic);
   const body = parsed.data;
 
   const cacheKey = ["details", lang, level, type, normalizeArabic(body.word)].join("|");

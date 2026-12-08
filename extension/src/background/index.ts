@@ -10,14 +10,14 @@ import { parseIncoming } from "./incoming";
 import { runLookup } from "./lookup";
 import { fireAndForget } from "../lib/safe";
 
-const MENU_ID = "qalam-lookup";
+const MENU_ID = "qalm-lookup";
 
 // sidePanel.open() needs the user gesture, so it is always called before any await.
 const openPanel = (tabId: number) => void chrome.sidePanel.open({ tabId }).catch(() => {});
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   fireAndForget(getInstallId());
-  chrome.contextMenus.create({ id: MENU_ID, title: "Look up with Qalam", contexts: ["selection"] }, () => {
+  chrome.contextMenus.create({ id: MENU_ID, title: "Look up with Qalm", contexts: ["selection"] }, () => {
     void chrome.runtime.lastError; // already exists after an update
   });
   fireAndForget(chrome.alarms.create(BADGE_ALARM, { periodInMinutes: 30 }));

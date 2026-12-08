@@ -11,9 +11,9 @@ import {
 // Browser client for the try-it box. Same API and limits as the extension; the
 // install ID is a random UUID kept in localStorage.
 
-const INSTALL_KEY = "qalam-install-id";
-const OFFLINE = "Qalam can't reach its servers right now. Please try again shortly.";
-const BUSY = "Qalam is busy right now. Please try again in a minute.";
+const INSTALL_KEY = "qalm-install-id";
+const OFFLINE = "Qalm can't reach its servers right now. Please try again shortly.";
+const BUSY = "Qalm is busy right now. Please try again in a minute.";
 
 /** Failure with a message that is safe to show as-is. */
 export class FriendlyError extends Error {}

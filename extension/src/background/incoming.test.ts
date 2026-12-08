@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { parseIncoming } from "./incoming";
 
-const SELF = { id: "qalam-id" } as chrome.runtime.MessageSender;
+const SELF = { id: "qalm-id" } as chrome.runtime.MessageSender;
 
-beforeEach(() => vi.stubGlobal("chrome", { runtime: { id: "qalam-id" } }));
+beforeEach(() => vi.stubGlobal("chrome", { runtime: { id: "qalm-id" } }));
 
 describe("parseIncoming", () => {
   it("accepts well-formed messages from this extension", () => {

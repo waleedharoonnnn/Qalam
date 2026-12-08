@@ -7,7 +7,7 @@ export function LoginForm() {
   const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
   return (
     <form action={action} className="mx-auto mt-24 grid max-w-xs gap-3">
-      <h1 className="text-xl font-semibold">Qalam admin</h1>
+      <h1 className="text-xl font-semibold">Qalm admin</h1>
       <input
         type="password"
         name="password"

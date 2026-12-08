@@ -37,7 +37,7 @@ export function RootExplainer() {
       </div>
       <p className="mx-auto max-w-xl text-center text-gray-600">
         Most Arabic words are a three-letter <strong>root</strong> poured into a <strong>pattern</strong>. Learn the root
-        once and you can guess dozens of words. Qalam shows you both for every word you highlight.
+        once and you can guess dozens of words. Qalm shows you both for every word you highlight.
       </p>
     </div>
   );

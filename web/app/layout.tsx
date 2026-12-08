@@ -9,7 +9,7 @@ const naskh = Noto_Naskh_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "Qalam — See how every Arabic word is built",
+  title: "Qalm — See how every Arabic word is built",
   description: "Free, open-source Chrome extension for Arabic learners.",
 };
 

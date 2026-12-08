@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const ITEMS: { q: string; a: React.ReactNode }[] = [
   {
-    q: "Is Qalam really free?",
+    q: "Is Qalm really free?",
     a: "Yes. Everyone gets a generous number of free lookups every day. If you look up a lot, you can add your own free Groq key in settings and keep going.",
   },
   {
@@ -11,7 +11,7 @@ const ITEMS: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "Does it work for the Quran?",
-    a: "Yes. Qalam recognizes Quranic text and gives the classical meaning, noting when it differs from modern use. It explains words, not verses: for tafsir, please consult scholars.",
+    a: "Yes. Qalm recognizes Quranic text and gives the classical meaning, noting when it differs from modern use. It explains words, not verses: for tafsir, please consult scholars.",
   },
   {
     q: "Can I use it on my phone?",
@@ -19,7 +19,7 @@ const ITEMS: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "How accurate is it?",
-    a: "Qalam uses AI, checked against a strict format, and is right most of the time. When it's wrong, tap “👎 Wrong?” under the answer and we'll fix it.",
+    a: "Qalm uses AI, checked against a strict format, and is right most of the time. When it's wrong, tap “👎 Wrong?” under the answer and we'll fix it.",
   },
   {
     q: "What do you do with my data?",
@@ -31,7 +31,7 @@ const ITEMS: { q: string; a: React.ReactNode }[] = [
     ),
   },
   {
-    q: "Why the name Qalam?",
+    q: "Why the name Qalm?",
     a: "قلم (qalam) means “pen”: the first tool of every learner, and a word you can now take apart yourself (root ق ل م).",
   },
 ];

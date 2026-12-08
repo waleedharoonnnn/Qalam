@@ -4,7 +4,7 @@ Copy these into the developer dashboard. Before submitting, replace the placehol
 
 ## Name
 
-Qalam — Arabic word explainer
+Qalm — Arabic word explainer
 
 ## Summary (131 / 132 characters)
 
@@ -12,10 +12,10 @@ Highlight Arabic on any page to see its meaning, pronunciation, root, pattern an
 
 ## Description
 
-Qalam (قلم, "pen") helps you read real Arabic. Highlight any Arabic word on any web page, click the small ق icon, and the side panel shows you how the word is built.
+Qalm (قلم, "pen") helps you read real Arabic. Highlight any Arabic word on any web page, click the small ق icon, and the side panel shows you how the word is built.
 
 FOR EVERY WORD
-• Meaning in context: Qalam reads the sentence around the word to pick the right reading, and lists other possible readings when a word is ambiguous
+• Meaning in context: Qalm reads the sentence around the word to pick the right reading, and lists other possible readings when a word is ambiguous
 • Full tashkeel and academic transliteration (ā ī ū, ʿ, ʾ)
 • Pronunciation with your computer's Arabic voice
 • The root, with root letters highlighted, and the pattern (wazn) with what it means
@@ -30,7 +30,7 @@ MORE WAYS TO LEARN
 • Beginner, intermediate and advanced levels
 
 MADE FOR
-• Quran students: Qalam recognizes Quranic text and gives the classical meaning, noting when it differs from modern use
+• Quran students: Qalm recognizes Quranic text and gives the classical meaning, noting when it differs from modern use
 • Modern Standard Arabic learners reading news, articles and books
 • Urdu, Persian and Turkish speakers exploring the Arabic roots of their own vocabulary
 
@@ -40,20 +40,20 @@ FREE AND PRIVATE
 • Only the text you look up (and a few words around it) is sent, with a random ID that isn't linked to you. Saved words stay in your browser
 • Open source
 
-Qalam explains words, not verses: for tafsir, please consult scholars.
+Qalm explains words, not verses: for tafsir, please consult scholars.
 
 ## Single purpose
 
-Qalam explains Arabic words and sentences that the user selects on a web page (meaning, pronunciation, root, pattern and grammar) and lets the user look up the Arabic for words in other languages.
+Qalm explains Arabic words and sentences that the user selects on a web page (meaning, pronunciation, root, pattern and grammar) and lets the user look up the Arabic for words in other languages.
 
 ## Permission justifications
 
 - **storage**: Saves the user's settings, saved words, review schedule, recent results and the random install ID locally.
 - **sidePanel**: Shows the explanation of the selected word in Chrome's side panel next to the page.
-- **contextMenus**: Adds a "Look up with Qalam" item to the right-click menu for selected text.
+- **contextMenus**: Adds a "Look up with Qalm" item to the right-click menu for selected text.
 - **alarms**: Refreshes the toolbar badge every 30 minutes with the number of saved words due for review.
-- **Host permission (Qalam API origin)**: Sends the selected text and a few words of context to Qalam's own server to get the explanation.
-- **Optional host permission (api.groq.com)**: Requested only if the user adds their own Groq key, so lookups can go directly to Groq instead of Qalam's server.
+- **Host permission (Qalm API origin)**: Sends the selected text and a few words of context to Qalm's own server to get the explanation.
+- **Optional host permission (api.groq.com)**: Requested only if the user adds their own Groq key, so lookups can go directly to Groq instead of Qalm's server.
 - **Content script on all sites**: Detects when the user selects Arabic text on any page to show the small ق icon; it reads only the selection and the words around it, and only when the user acts.
 
 ## Data usage answers

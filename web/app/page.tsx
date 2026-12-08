@@ -11,7 +11,7 @@ const AUDIENCES = [
   },
   {
     title: "MSA learners",
-    text: "Read real news and articles. Qalam picks the right meaning from the sentence and shows how the word is built.",
+    text: "Read real news and articles. Qalm picks the right meaning from the sentence and shows how the word is built.",
   },
   {
     title: "Urdu speakers",
@@ -47,7 +47,7 @@ export default function Home() {
           See how every Arabic word is built
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-lg text-gray-600">
-          Highlight Arabic on any page. Qalam shows the meaning, pronunciation, root, pattern and word family — in your
+          Highlight Arabic on any page. Qalm shows the meaning, pronunciation, root, pattern and word family — in your
           language.
         </p>
         <div className="mt-8">
@@ -78,7 +78,7 @@ export default function Home() {
       <Section title="Free and private">
         <div className="mx-auto grid max-w-2xl gap-3 text-center text-gray-600">
           <p>
-            Qalam is free and open source. There are no accounts and no ads. Only the text you look up is sent, with a
+            Qalm is free and open source. There are no accounts and no ads. Only the text you look up is sent, with a
             random ID, and your saved words never leave your browser.
           </p>
           <p>
@@ -100,7 +100,7 @@ export default function Home() {
       <footer className="border-t border-gray-100 px-6 py-10 text-center">
         <AddToChrome />
         <p className="mt-6 text-sm text-gray-500">
-          Qalam · <Link href="/privacy" className="hover:underline">Privacy</Link> ·{" "}
+          Qalm · <Link href="/privacy" className="hover:underline">Privacy</Link> ·{" "}
           <a href={GITHUB_URL} className="hover:underline">
             GitHub
           </a>

@@ -22,7 +22,7 @@ const detailsRoute = await import("./details/route");
 const reportRoute = await import("./report/route");
 const { PoolBusyError } = await import("@/lib/keypool");
 
-const SITE = "https://qalam.vercel.app";
+const SITE = "https://qalm.vercel.app";
 const EXT = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
 const INSTALL = "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e";
 

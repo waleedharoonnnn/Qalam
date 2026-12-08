@@ -33,7 +33,7 @@ The manifest's `host_permissions` is generated from this URL, so the extension c
 
 ## 3. Find the extension ID
 
-- **Unpacked (testing):** `chrome://extensions` → turn on Developer mode → Load unpacked → pick `extension/dist`. The ID is the 32-letter string on Qalam's card. It depends on the folder path, so it changes if you load it from somewhere else.
+- **Unpacked (testing):** `chrome://extensions` → turn on Developer mode → Load unpacked → pick `extension/dist`. The ID is the 32-letter string on Qalm's card. It depends on the folder path, so it changes if you load it from somewhere else.
 - **Chrome Web Store:** upload the zip as a draft in the developer dashboard. The item ID is shown on the item page (and is the last part of the store URL). You get it before review, so set `ALLOWED_EXTENSION_ORIGIN` and redeploy before you submit.
 
 Use both while testing: `chrome-extension://<store-id>,chrome-extension://<unpacked-id>`.

@@ -9,7 +9,7 @@ import { LoginForm } from "./LoginForm";
 import { LookupsChart } from "./LookupsChart";
 import { GlobalBudget, PoolTable } from "./PoolTable";
 
-export const metadata: Metadata = { title: "Admin — Qalam", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Admin — Qalm", robots: { index: false, follow: false } };
 
 function Card({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   return (
@@ -33,7 +33,7 @@ export default async function AdminPage() {
   return (
     <main className="mx-auto grid max-w-5xl gap-4 px-6 py-10">
       <header className="flex items-center">
-        <h1 className="text-2xl font-semibold">Qalam admin</h1>
+        <h1 className="text-2xl font-semibold">Qalm admin</h1>
         <form action={logout} className="ml-auto">
           <button className="text-sm text-gray-500 hover:underline">Sign out</button>
         </form>
