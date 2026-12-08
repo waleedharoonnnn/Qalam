@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import type { Details, Lang, Level } from "@/lib/schemas";
+import { principalParts } from "@/lib/verb/rows";
 import { detailsApi, messageOf } from "./api";
 import { Ar, RootLetters, RootWord } from "./RootWord";
 
@@ -143,10 +144,9 @@ function Verb({ verb, root }: { verb: NonNullable<Details["verb"]>; root: string
       <Heading>{`Verb · Form ${verb.form}`}</Heading>
       <table className="w-full">
         <tbody>
-          <Row label="Past" form={verb.past} />
-          <Row label="Present" form={verb.present} />
-          <Row label="Masdar" form={verb.masdar} />
-          <Row label="Active participle" form={verb.activeParticiple} />
+          {principalParts(verb).map((r, i) => (
+            <Row key={i} label={r.label} form={r.form} />
+          ))}
         </tbody>
       </table>
       {verb.table.length > 0 && (

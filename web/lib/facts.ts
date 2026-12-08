@@ -1,4 +1,5 @@
 import type { Details, DetailsFacts, DetailsText, Explanation, Layer1, WordFacts } from "./schemas";
+import { verbCore, withConjugation } from "./verb";
 
 // Split full results into a language-neutral half (facts) and a per-language half,
 // and merge them back. Merges zip parallel arrays to the shorter length so a stale
@@ -34,10 +35,11 @@ export function mergeLayer1(facts: WordFacts, explanation: Explanation): Layer1 
 }
 
 export function splitDetails(d: Details): { facts: DetailsFacts; text: DetailsText } {
-  const { clitics, patternMeaning, family, ...grammar } = d;
+  const { clitics, patternMeaning, family, verb, ...grammar } = d;
   return {
     facts: {
       ...grammar,
+      verb: verb && verbCore(verb),
       clitics: clitics.map((c) => c.segment),
       family: family.map(({ vocalized, transliteration }) => ({ vocalized, transliteration })),
     },
@@ -52,6 +54,7 @@ export function splitDetails(d: Details): { facts: DetailsFacts; text: DetailsTe
 export function mergeDetails(facts: DetailsFacts, text: DetailsText): Details {
   return {
     ...facts,
+    verb: facts.verb && withConjugation(facts.verb, facts.root),
     clitics: zip(facts.clitics, text.clitics, (segment, gloss) => ({ segment, gloss })),
     patternMeaning: text.patternMeaning,
     family: zip(facts.family, text.family, (f, meaning) => ({ ...f, meaning })),

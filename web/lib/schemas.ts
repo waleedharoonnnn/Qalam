@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { hasArabic } from "./normalize";
+import { withConjugation } from "./verb";
 
 // ─── Shared enums ────────────────────────────────────────────────────────────
 
@@ -188,7 +189,6 @@ const POS_NAMES = {
 } as const;
 const GENDER_NAMES = { m: "masculine", f: "feminine" } as const;
 const NUMBER_NAMES = { s: "singular", d: "dual", p: "plural" } as const;
-const PERSON_NAMES = { "3ms": "he", "3fs": "she", "1s": "I", "3mp": "they" } as const;
 const VERB_FORMS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
 
 const keys = <T extends Record<string, string>>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
@@ -203,26 +203,21 @@ export const DetailsCompact = z.object({
   g: z.enum(keys(GENDER_NAMES)).optional(),
   nb: z.enum(keys(NUMBER_NAMES)).optional(),
   pl: Short.optional(), // plural
-  vb: z
-    .object({
-      f: z.enum(VERB_FORMS),
-      pa: Short, // past
-      pr: Short, // present
-      ms: Short, // masdar
-      ap: Short, // active participle
-      tb: z.array(z.object({ p: z.enum(keys(PERSON_NAMES)), v: Short })).max(4), // past table
-    })
-    .optional(),
+  // Only what rules can't derive; the other principal parts are generated (lib/verb).
+  vb: z.object({ f: z.enum(VERB_FORMS), pa: Short, pr: Short, ms: Short }).optional(), // past, present, masdar
   fam: z.array(z.object({ v: Short, t: Translit, m: Text })).max(4), // word family
 });
 
-const Verb = z.object({
-  form: z.enum(VERB_FORMS),
-  past: Short,
-  present: Short,
-  masdar: Short,
-  activeParticiple: Short,
-  table: z.array(z.object({ person: z.enum(values(PERSON_NAMES)), form: Short })).max(4),
+const VerbCore = z.object({ form: z.enum(VERB_FORMS), past: Short, present: Short, masdar: Short });
+
+const Verb = VerbCore.extend({
+  masdarAlt: Short.optional(),
+  imperative: Short.optional(),
+  activeParticiple: Short.optional(),
+  passivePast: Short.optional(),
+  passivePresent: Short.optional(),
+  passiveParticiple: Short.optional(),
+  table: z.array(z.object({ person: z.enum(["he", "she", "I", "they"]), form: Short })).max(4),
 });
 
 const DetailsGrammar = {
@@ -232,11 +227,11 @@ const DetailsGrammar = {
   gender: z.enum(values(GENDER_NAMES)).optional(),
   number: z.enum(values(NUMBER_NAMES)).optional(),
   plural: Short.optional(),
-  verb: Verb.optional(),
 };
 
 export const Details = z.object({
   ...DetailsGrammar,
+  verb: Verb.optional(),
   clitics: z.array(z.object({ segment: Short, gloss: Short })).max(6),
   patternMeaning: OptionalText,
   family: z.array(z.object({ vocalized: Short, transliteration: Short, meaning: Text })).max(4),
@@ -253,14 +248,7 @@ export const DetailsFromAI = DetailsCompact.transform(
     gender: c.g && GENDER_NAMES[c.g],
     number: c.nb && NUMBER_NAMES[c.nb],
     plural: c.pl,
-    verb: c.vb && {
-      form: c.vb.f,
-      past: c.vb.pa,
-      present: c.vb.pr,
-      masdar: c.vb.ms,
-      activeParticiple: c.vb.ap,
-      table: c.vb.tb.map((row) => ({ person: PERSON_NAMES[row.p], form: row.v })),
-    },
+    verb: c.vb && withConjugation({ form: c.vb.f, past: c.vb.pa, present: c.vb.pr, masdar: c.vb.ms }, c.r),
     family: c.fam.map((f) => ({ vocalized: f.v, transliteration: f.t, meaning: f.m })),
   }),
 );
@@ -268,6 +256,7 @@ export const DetailsFromAI = DetailsCompact.transform(
 /** Language-neutral half of Details (cached once per word). */
 export const DetailsFacts = z.object({
   ...DetailsGrammar,
+  verb: VerbCore.optional(), // generated parts are rebuilt on read
   clitics: z.array(Short).max(6),
   family: z.array(z.object({ vocalized: Short, transliteration: Short })).max(4),
 });
@@ -294,11 +283,11 @@ export const DetailsTextFromAI = DetailsTextCompact.transform(
 
 // ─── Cache entries ───────────────────────────────────────────────────────────
 
-/** v2:facts:{type}:{normWord} */
+/** v3:facts:{type}:{normWord} */
 export const FactsEntry = z.object({ word: WordFacts.optional(), details: DetailsFacts.optional() });
 export type FactsEntry = z.infer<typeof FactsEntry>;
 
-/** v2:explain:{lang}:{level}:{type}:{normWord} */
+/** v3:explain:{lang}:{level}:{type}:{normWord} */
 export const ExplainEntry = z.object({ word: Explanation.optional(), details: DetailsText.optional() });
 export type ExplainEntry = z.infer<typeof ExplainEntry>;
 

@@ -101,8 +101,8 @@ Example (English): library →
 export function detailsPrompt(o: PromptOptions): string {
   return `Show learners how an Arabic word is built. Arabic with tashkeel.
 ${JSON_ONLY}
-{"c":[prefix/stem/suffix segments {"s":Arabic,"g":gloss}],"r":root letters array,"p":stem wazn with ف ع ل incl. added letters,"pm":wazn meaning,"pos":"n"|"v"|"adj"|"adv"|"prep"|"pron"|"part"|"name","g":"m"|"f","nb":"s"|"d"|"p","pl":plural,"vb":{"f":"I"-"X" from the wazn (اسْتَفْعَلَ = X),"pa":past,"pr":present,"ms":masdar,"ap":active participle,"tb":[all 4 {"p":"3ms"|"3fs"|"1s"|"3mp","v":past}]},"fam":[≤4 other words of the root ${VTM}]}
-g/nb/pl if relevant; vb for verbs only.
+{"c":[prefix/stem/suffix segments {"s":Arabic,"g":gloss}],"r":root letters array,"p":stem wazn with ف ع ل incl. added letters,"pm":wazn meaning,"pos":"n"|"v"|"adj"|"adv"|"prep"|"pron"|"part"|"name","g":"m"|"f","nb":"s"|"d"|"p","pl":plural,"vb":{"f":"I"-"X" from the wazn (اسْتَفْعَلَ = X),"pa":past he,"pr":present he,"ms":masdar},"fam":[≤4 other words of the root ${VTM}]}
+g/nb/pl if relevant; vb for verbs, and for participles or masdars give their verb.
 ${TRANSLIT}
 ${style(o, false)}
 Example (English): بالكتاب →

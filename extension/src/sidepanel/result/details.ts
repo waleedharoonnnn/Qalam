@@ -1,4 +1,5 @@
 import type { Details, ResolvedType } from "@shared/schemas";
+import { principalParts } from "@shared/verb/rows";
 import { ar, h } from "../../lib/dom";
 import { ask, requestLookup, type Reply } from "../../lib/messages";
 import { rootLetters, rootWord } from "./headword";
@@ -58,7 +59,7 @@ function verb(v: NonNullable<Details["verb"]>, root: string[]): Node[] {
   const row = (label: string, form: string) => h("tr", {}, h("td", {}, label), h("td", { class: "arabic" }, rootWord(form, root)));
   return [
     h("h3", {}, `Verb · Form ${v.form}`),
-    h("table", { class: "verb" }, row("Past", v.past), row("Present", v.present), row("Masdar", v.masdar), row("Active participle", v.activeParticiple)),
+    h("table", { class: "verb" }, ...principalParts(v).map((r) => row(r.label, r.form))),
     ...(v.table.length
       ? [h("h3", {}, "Past tense"), h("table", { class: "verb" }, ...v.table.map((t) => row(t.person, t.form)))]
       : []),

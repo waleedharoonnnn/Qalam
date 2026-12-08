@@ -83,9 +83,9 @@ Rules that keep tokens low: system prompt under \~300 tokens with one compact ex
 
 ### Caching
 
-- `v2:facts:{arabicType}:{normalizedWord}`: root, pattern, readings, word family. Same in every language, kept 90 days.
-- `v2:explain:{lang}:{level}:{normalizedWord}`: the explanation text. Kept 30 days.
-- `v2:ctx:{lang}:{hash(selection+context)}`: the reading chosen for a specific sentence. Kept 7 days.
+- `v3:facts:{arabicType}:{normalizedWord}`: root, pattern, readings, word family. Same in every language, kept 90 days.
+- `v3:explain:{lang}:{level}:{normalizedWord}`: the explanation text. Kept 30 days.
+- `v3:ctx:{lang}:{hash(selection+context)}`: the reading chosen for a specific sentence. Kept 7 days.
 - Normalizing for keys: strip tashkeel and Quranic marks (U+064B–U+065F, U+0670, U+06D6–U+06ED), remove tatweel, unify أ إ آ ٱ to ا.
 - Never cache an answer that failed validation.
 

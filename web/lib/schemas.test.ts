@@ -134,21 +134,27 @@ describe("DetailsFromAI", () => {
         pa: "كَتَبَ",
         pr: "يَكْتُبُ",
         ms: "كِتَابَة",
-        ap: "كَاتِب",
-        tb: [
-          { p: "3ms", v: "كَتَبَ" },
-          { p: "3fs", v: "كَتَبَتْ" },
-          { p: "1s", v: "كَتَبْتُ" },
-          { p: "3mp", v: "كَتَبُوا" },
-        ],
       },
       fam: [{ v: "مَكْتَبَة", t: "maktaba", m: "library" }],
     });
     expect(out.pos).toBe("verb");
-    expect(out.verb?.activeParticiple).toBe("كَاتِب");
+    expect(out.verb?.activeParticiple).toBe("كَاتِب"); // generated, not from the model
+    expect(out.verb?.imperative).toBe("اُكْتُبْ".normalize("NFC"));
     expect(out.verb?.table.map((r) => r.person)).toEqual(["he", "she", "I", "they"]);
     expect(out.family[0]?.meaning).toBe("library");
     expect(Details.parse(out)).toEqual(out);
+  });
+
+  it("keeps only the model's verb parts when the rules don't fit", () => {
+    const out = DetailsFromAI.parse({
+      c: [],
+      r: ["ر", "أ", "ي"],
+      p: "فَعَلَ",
+      pos: "v",
+      vb: { f: "I", pa: "رَأَى", pr: "يَرَى", ms: "رُؤْيَة" },
+      fam: [],
+    });
+    expect(out.verb).toEqual({ form: "I", past: "رَأَى", present: "يَرَى", masdar: "رُؤْيَة", table: [] });
   });
 
   it("expands noun gender and number", () => {
@@ -165,7 +171,7 @@ describe("DetailsFromAI", () => {
         r: [],
         p: "",
         pos: "v",
-        vb: { f: "XI", pa: "x", pr: "x", ms: "x", ap: "x", tb: [] },
+        vb: { f: "XI", pa: "x", pr: "x", ms: "x" },
         fam: [],
       }).success,
     ).toBe(false);

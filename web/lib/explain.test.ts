@@ -63,9 +63,9 @@ describe("explain: word", () => {
     const first = await explain(req());
     expect(first).toMatchObject({ mode: "word", result: { vocalized: "كِتَابٌ", meaning: "book" } });
     expect(callModel.mock.calls[0]![0].maxTokens).toBe(250);
-    expect(redis.store.has("v2:facts:msa:كتاب")).toBe(true);
-    expect(redis.ttls.get("v2:facts:msa:كتاب")).toBe(90 * 86400);
-    expect(redis.ttls.get("v2:explain:en:beginner:msa:كتاب")).toBe(30 * 86400);
+    expect(redis.store.has("v3:facts:msa:كتاب")).toBe(true);
+    expect(redis.ttls.get("v3:facts:msa:كتاب")).toBe(90 * 86400);
+    expect(redis.ttls.get("v3:explain:en:beginner:msa:كتاب")).toBe(30 * 86400);
 
     // Same word with tashkeel and some context: same normalized key, no new call.
     const second = await explain(req({ selection: "كِتَابٌ", context: { before: "هذا", after: "جميل" } }));
@@ -82,7 +82,7 @@ describe("explain: word", () => {
     expect(kinds()).toEqual(["word", "translateWord"]);
     expect(callModel.mock.calls[1]![0].maxTokens).toBe(150);
     expect(ur).toMatchObject({ result: { vocalized: "كِتَابٌ", meaning: "کتاب", root: ["ك", "ت", "ب"] } });
-    expect(redis.store.has("v2:explain:ur:beginner:msa:كتاب")).toBe(true);
+    expect(redis.store.has("v3:explain:ur:beginner:msa:كتاب")).toBe(true);
   });
 
   it("falls back to full analysis when the translation stays invalid, and never caches the bad output", async () => {
@@ -97,7 +97,7 @@ describe("explain: word", () => {
 
     expect(kinds()).toEqual(["word", "translateWord", "translateWord", "word"]);
     expect(ur).toMatchObject({ result: { meaning: "سونا" } });
-    expect(redis.store.get("v2:explain:ur:beginner:msa:ذهب")).toMatchObject({ word: { meaning: "سونا" } });
+    expect(redis.store.get("v3:explain:ur:beginner:msa:ذهب")).toMatchObject({ word: { meaning: "سونا" } });
   });
 
   it("uses context for ambiguous words and caches per context", async () => {
@@ -118,14 +118,14 @@ describe("explain: word", () => {
     const userMsg = callModel.mock.calls[1]![0].messages[1].content as string;
     expect(userMsg).toContain("[[ذهب]] الولد إلى المدرسة");
     // The context reading doesn't overwrite the default explanation.
-    expect(redis.store.get("v2:explain:en:beginner:msa:ذهب")).toMatchObject({ word: { meaning: "gold" } });
+    expect(redis.store.get("v3:explain:en:beginner:msa:ذهب")).toMatchObject({ word: { meaning: "gold" } });
   });
 
   it("resolves auto to quranic when Quranic marks are present", async () => {
     callModel.mockResolvedValueOnce(reply({ ...KITAB, n: "Classical: scripture" }));
     await explain(req({ selection: "ٱلْكِتَـٰبُ ۛ" }));
 
-    expect(redis.store.has("v2:facts:quranic:الكتب")).toBe(true);
+    expect(redis.store.has("v3:facts:quranic:الكتب")).toBe(true);
     expect(callModel.mock.calls[0]![0].messages[0].content).toMatch(/classical Quranic sense/);
   });
 
@@ -155,7 +155,7 @@ describe("explain: reverse", () => {
     expect(await explain(req({ selection: "library ", mode: "reverse" }))).toMatchObject({ mode: "reverse" });
 
     expect(kinds()).toEqual(["reverse"]);
-    expect([...redis.store.keys()].every((k) => k.startsWith("v2:ctx:en:"))).toBe(true);
+    expect([...redis.store.keys()].every((k) => k.startsWith("v3:ctx:en:"))).toBe(true);
   });
 
   it("keeps Arabic-script reverse input (e.g. Urdu) in reverse mode", async () => {
@@ -199,7 +199,7 @@ describe("details", () => {
     p: "فَعَلَ",
     pm: "basic action",
     pos: "v",
-    vb: { f: "I", pa: "كَتَبَ", pr: "يَكْتُبُ", ms: "كِتَابَة", ap: "كَاتِب", tb: [{ p: "3ms", v: "كَتَبَ" }] },
+    vb: { f: "I", pa: "كَتَبَ", pr: "يَكْتُبُ", ms: "كِتَابَة" },
     fam: [{ v: "مَكْتَبَة", t: "maktaba", m: "library" }],
   };
   const dreq = (patch: Record<string, unknown> = {}) =>
@@ -223,6 +223,7 @@ describe("details", () => {
       { segment: "كَتَبَ", gloss: "اس نے لکھا" },
     ]);
     expect(ur.verb).toEqual(en.verb);
+    expect(en.verb?.passivePast).toBe("كُتِبَ".normalize("NFC")); // rebuilt from cached facts too
   });
 
   it("rejects a details word without Arabic letters", () => {

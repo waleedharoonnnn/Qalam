@@ -10,7 +10,7 @@ import {
 } from "./schemas";
 
 /** Bump whenever a prompt changes, so answers from the old prompt are never served. */
-const VERSION = "v2";
+const VERSION = "v3";
 const DAY = 24 * 60 * 60;
 const TTL = { facts: 90 * DAY, explain: 30 * DAY, ctx: 7 * DAY } as const;
 
