@@ -1,7 +1,7 @@
 import { h } from "../../lib/dom";
 
-// TODO: the real store listing URL (its item ID appears after the first draft upload, see docs/Deploy.md).
-const RATING_URL = "https://chromewebstore.google.com/";
+// In the store build the extension's runtime ID is its Web Store item ID.
+const RATING_URL = `https://chromewebstore.google.com/detail/${chrome.runtime.id}/reviews`;
 
 /** One-time, dismissible request for a store rating. */
 export function ratingCard(): HTMLElement {
