@@ -1,13 +1,23 @@
 import { analyzeDetails, nullIfInvalid, translateDetails } from "./ai";
 import { getExplain, getFacts, saveExplain, saveFacts } from "./cache";
 import { mergeDetails, splitDetails } from "./facts";
+import { msaDetails } from "./lexicon/msaFlow";
+import { quranDetails } from "./lexicon/quranFlow";
 import { normalizeArabic, resolveArabicType } from "./normalize";
 import type { PromptOptions } from "./prompts";
 import type { Details, DetailsRequest } from "./schemas";
 
-/** Layers 2 + 3: cached text, else translate cached facts, else full analysis. */
+/** Layers 2 + 3: Quran corpus or MSA dictionary, else cached text, else translate cached facts, else full analysis. */
 export async function details(req: DetailsRequest): Promise<Details> {
   const o: PromptOptions = { lang: req.lang, level: req.level, type: resolveArabicType(req.arabicType, req.word) };
+  if (o.type === "quranic") {
+    const fromCorpus = await quranDetails(req.word, o);
+    if (fromCorpus) return fromCorpus;
+  }
+  if (o.type === "msa") {
+    const fromDictionary = await msaDetails(req.word, o);
+    if (fromDictionary) return fromDictionary;
+  }
   const norm = normalizeArabic(req.word);
   const facts = (await getFacts(o.type, norm))?.details;
 

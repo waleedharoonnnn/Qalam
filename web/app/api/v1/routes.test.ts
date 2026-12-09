@@ -162,7 +162,7 @@ describe("POST /api/v1/details", () => {
       reply({ c: [{ s: "كِتَاب", g: "book" }], r: "كتب", p: "فِعَال", pos: "n", g: "m", nb: "s", pl: "كُتُب", fam: [] }),
     );
     const res = await detailsRoute.POST(
-      post("/api/v1/details", { word: "كِتَاب", lang: "en", level: "beginner", arabicType: "msa" }),
+      post("/api/v1/details", { word: "كُتَّاب", lang: "en", level: "beginner", arabicType: "msa" }),
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ pos: "noun", plural: "كُتُب" });

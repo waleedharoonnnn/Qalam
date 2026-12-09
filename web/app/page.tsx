@@ -103,7 +103,19 @@ export default function Home() {
           Qalm · <Link href="/privacy" className="hover:underline">Privacy</Link> ·{" "}
           <a href={GITHUB_URL} className="hover:underline">
             GitHub
-          </a>
+          </a>{" "}
+          · GPL-3.0
+        </p>
+        <p className="mt-2 text-xs text-gray-400">
+          Quran word data from the{" "}
+          <a href="https://corpus.quran.com" className="hover:underline">
+            Quranic Arabic Corpus
+          </a>{" "}
+          (GPL). Dictionary data from{" "}
+          <a href="https://en.wiktionary.org" className="hover:underline">
+            Wiktionary
+          </a>{" "}
+          (CC BY-SA 4.0).
         </p>
       </footer>
     </main>

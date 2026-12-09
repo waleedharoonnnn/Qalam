@@ -1,12 +1,12 @@
 // Low-level Arabic letter helpers for the conjugation engine.
 
-export const FATHA = "َ";
-export const DAMMA = "ُ";
-export const KASRA = "ِ";
-export const SUKUN = "ْ";
-export const SHADDA = "ّ";
-export const FATHATAN = "ً";
-export const KASRATAN = "ٍ";
+export const FATHA = "\u064E";
+export const DAMMA = "\u064F";
+export const KASRA = "\u0650";
+export const SUKUN = "\u0652";
+export const SHADDA = "\u0651";
+export const FATHATAN = "\u064B";
+export const KASRATAN = "\u064D";
 
 const VOWEL_OF: Record<string, Vowel> = {
   [FATHA]: "a",
@@ -16,7 +16,7 @@ const VOWEL_OF: Record<string, Vowel> = {
   [KASRATAN]: "i",
   [SUKUN]: "o",
 };
-const DIACRITIC = /[ً-ٰٟ]/;
+const DIACRITIC = /[\u064B-\u065F\u0670]/;
 
 export type Vowel = "a" | "i" | "u" | "o";
 
@@ -44,7 +44,7 @@ export function vowelOf(c: Cluster | undefined): Vowel | undefined {
   return undefined;
 }
 
-const HAMZAS = /[أإآؤئء]/g;
+const HAMZAS = /[\u0623\u0625\u0622\u0624\u0626\u0621]/g;
 
 /** Root letter in canonical shape: any hamza seat → ء, ى → ي. */
 export const canonicalRadical = (letter: string) => letter.replace(HAMZAS, "ء").replace("ى", "ي");
@@ -57,7 +57,7 @@ export const canonicalRadical = (letter: string) => letter.replace(HAMZAS, "ء")
 export function skeleton(word: string): string {
   return word
     .normalize("NFC")
-    .replace(/[ً-ِْ-ٰٟـ]/g, "")
+    .replace(/[\u064B-\u0650\u0652-\u065F\u0670\u0640\u06D6-\u06ED]/g, "") // all but shadda; Quranic marks
     .replace(/^[إٱ]/, "ا")
     .replace(/ٱ/g, "ا");
 }

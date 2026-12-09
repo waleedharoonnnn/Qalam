@@ -58,8 +58,8 @@ export function WordResult({ result, selection, query, quranic, lang, level, onL
         </section>
       )}
 
-      {/* Details are about the Arabic word: the selection itself, or the answer of a reverse lookup. */}
-      <DetailsSections word={query ? result.vocalized : selection} lang={lang} level={level} onLookup={onLookup} />
+      {/* Details are about the vocalized Arabic word: its vowels let the server pick one dictionary reading. */}
+      <DetailsSections word={result.vocalized} lang={lang} level={level} onLookup={onLookup} />
       <Report word={selection} answer={`${result.vocalized} (${result.transliteration}): ${result.meaning}`} />
     </div>
   );

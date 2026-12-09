@@ -208,7 +208,7 @@ export const DetailsCompact = z.object({
   fam: z.array(z.object({ v: Short, t: Translit, m: Text })).max(4), // word family
 });
 
-const VerbCore = z.object({ form: z.enum(VERB_FORMS), past: Short, present: Short, masdar: Short });
+const VerbCore = z.object({ form: z.enum(VERB_FORMS), past: Short, present: Short, masdar: Short.optional() });
 
 const Verb = VerbCore.extend({
   masdarAlt: Short.optional(),

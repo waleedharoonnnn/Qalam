@@ -7,6 +7,14 @@ Free, open-source Chrome extension for Arabic learners. Highlight Arabic on any 
 - /extension — Chrome MV3, TypeScript, Vite. Content script, service worker, side panel, toolbar popup, welcome page, options page.
 - /web — Next.js App Router on Vercel Hobby. Landing page (with try-it box), /privacy, /admin, API under /api/v1.
 - npm workspaces at root.
+- License: GPL-3.0-or-later (required by the Quranic Arabic Corpus data). Attributions in web/data/README.md and the site footer.
+
+## Lexicon data (less AI)
+
+- web/data/quran.json (Quranic Arabic Corpus, `npm run build:quran -w web`) and web/data/msa.json (Wiktionary via kaikki.org, `npm run build:msa -w web`). Generated, committed, shipped with the explain/details routes via outputFileTracingIncludes.
+- Quranic: words matched in the corpus (by spelling + neighbouring words) get root, pattern, POS, clitics, verb, family from data. MSA: words with exactly one dictionary reading (details: the vocalized headword's vowels pick the reading) get the same.
+- The model then only writes meanings (translateWord / translateDetails, 150 tokens), cached as explain keys q:… / m:…. Anything uncertain falls back to the full AI path. Logic in web/lib/lexicon.
+- Details requests send the vocalized headword (result.vocalized), not the raw selection.
 
 ## Hard rules
 

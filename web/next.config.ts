@@ -10,6 +10,8 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The Quran corpus data is read from disk by the lookup routes (lib/lexicon).
+  outputFileTracingIncludes: { "/api/v1/explain": ["./data/**"], "/api/v1/details": ["./data/**"] },
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },

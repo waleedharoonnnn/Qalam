@@ -121,12 +121,50 @@ describe("explain: word", () => {
     expect(redis.store.get("v3:explain:en:beginner:msa:ذهب")).toMatchObject({ word: { meaning: "gold" } });
   });
 
-  it("resolves auto to quranic when Quranic marks are present", async () => {
-    callModel.mockResolvedValueOnce(reply({ ...KITAB, n: "Classical: scripture" }));
-    await explain(req({ selection: "ٱلْكِتَـٰبُ ۛ" }));
+  it("answers Quranic words from the corpus: the model only writes the meaning", async () => {
+    callModel.mockResolvedValueOnce(reply({ m: "the Book", a: [] }));
+    const res = await explain(req({ selection: "ٱلْكِتَـٰبُ ۛ", context: { before: "ذلك", after: "لا ريب" } }));
 
-    expect(redis.store.has("v3:facts:quranic:الكتب")).toBe(true);
+    expect(res).toMatchObject({ mode: "word", result: { transliteration: "al-kitābu", root: ["ك", "ت", "ب"], meaning: "the Book" } });
+    expect(kinds()).toEqual(["translateWord"]);
+    expect(callModel.mock.calls[0]![0].maxTokens).toBe(150);
     expect(callModel.mock.calls[0]![0].messages[0].content).toMatch(/classical Quranic sense/);
+
+    await explain(req({ selection: "ٱلْكِتَـٰبُ ۛ", context: { before: "ذلك", after: "لا ريب" } }));
+    expect(callModel).toHaveBeenCalledTimes(1); // meaning cached
+  });
+
+  it("falls back to full analysis for Quranic-marked text the corpus doesn't have", async () => {
+    callModel.mockResolvedValueOnce(reply({ ...KITAB, n: "Classical: scripture" }));
+    await explain(req({ selection: "حاسوبۛ", arabicType: "quranic" }));
+
+    expect(kinds()).toEqual(["word"]);
+    expect(redis.store.has("v3:facts:quranic:حاسوب")).toBe(true);
+  });
+
+  it("explains Quranic details from the corpus with one translation call", async () => {
+    callModel.mockResolvedValueOnce(reply({ c: ["they believe", "they"], pm: "causing", fam: ["faith", "believer", "safe", "trust"] }));
+    const d = await details(DetailsRequest.parse({ word: "يُؤْمِنُونَ", lang: "en", level: "beginner", arabicType: "quranic" }));
+
+    expect(kinds()).toEqual(["translateDetails"]);
+    expect(d).toMatchObject({ pos: "verb", verb: { form: "IV" }, clitics: [{ gloss: "they believe" }, { gloss: "they" }] });
+  });
+
+  it("answers single-reading MSA words from the dictionary: the model only writes the meaning", async () => {
+    callModel.mockResolvedValueOnce(reply({ m: "library", a: [] }));
+    const res = await explain(req({ selection: "مكتبة", context: {} }));
+
+    expect(res).toMatchObject({ mode: "word", result: { vocalized: "مَكْتَبَة", root: ["ك", "ت", "ب"], meaning: "library" } });
+    expect(kinds()).toEqual(["translateWord"]);
+    expect(redis.store.has("v3:facts:msa:مكتبة")).toBe(true);
+  });
+
+  it("explains MSA details from the dictionary with one translation call", async () => {
+    callModel.mockResolvedValueOnce(reply({ c: ["in", "the", "school"], pm: "place of", fam: ["lesson", "study", "school (old)", "student"] }));
+    const d = await details(DetailsRequest.parse({ word: "بِالْمَدْرَسَةِ", lang: "en", level: "beginner", arabicType: "msa" }));
+
+    expect(kinds()).toEqual(["translateDetails"]);
+    expect(d).toMatchObject({ pos: "noun", plural: "مَدَارِس", clitics: [{ segment: "بِ" }, { segment: "الْ" }, { segment: "مَدْرَسَةِ" }] });
   });
 
   it("retries invalid output once, then reports it", async () => {
@@ -203,7 +241,7 @@ describe("details", () => {
     fam: [{ v: "مَكْتَبَة", t: "maktaba", m: "library" }],
   };
   const dreq = (patch: Record<string, unknown> = {}) =>
-    DetailsRequest.parse({ word: "وَكَتَبَ", lang: "en", level: "beginner", arabicType: "msa", ...patch });
+    DetailsRequest.parse({ word: "وَزَمْبَرَ", lang: "en", level: "beginner", arabicType: "msa", ...patch }); // not in the dictionary
 
   it("analyzes, caches, and translates cached facts for another language", async () => {
     callModel
@@ -214,7 +252,7 @@ describe("details", () => {
     expect(en).toMatchObject({ pos: "verb", verb: { form: "I" }, family: [{ meaning: "library" }] });
     expect(callModel.mock.calls[0]![0].maxTokens).toBe(450);
 
-    expect(await details(dreq({ word: "وكتب" }))).toEqual(en); // cache hit
+    expect(await details(dreq({ word: "وزمبر" }))).toEqual(en); // cache hit
     const ur = await details(dreq({ lang: "ur" }));
 
     expect(kinds()).toEqual(["details", "translateDetails"]);

@@ -50,8 +50,8 @@ export function layer1View({ result, request, selection, type, reverse }: Props)
       ),
     );
   }
-  // Details are about the Arabic word: the selection itself, or the answer of a reverse lookup.
-  nodes.push(...detailsSections(reverse ? result.vocalized : selection, type));
+  // Details are about the vocalized Arabic word: its vowels let the server pick one dictionary reading.
+  nodes.push(...detailsSections(result.vocalized, type));
   nodes.push(reportFooter(selection, `${result.vocalized} (${result.transliteration}): ${result.meaning}`));
   return nodes;
 }

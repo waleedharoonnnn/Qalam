@@ -23,10 +23,11 @@ const SHOWS_MIDDLE: VerbForm[] = ["II", "III", "V", "VI", "IX"];
 /**
  * All principal parts of a verb from its root and form, or null when this verb is
  * outside the rules here. As a safety check the generated past and present must match
- * the model's; if they don't, nothing generated is shown.
+ * the given ones; if they don't, nothing generated is shown. One of the two is enough
+ * for a derived form (II–X); form I reads its vowels from both.
  */
-export function conjugate(root: string[], form: VerbForm, past: string, present: string): Conjugated | null {
-  if (root.length !== 3) return null; // quadriliteral roots: not covered
+export function conjugate(root: string[], form: VerbForm, past?: string, present?: string): Conjugated | null {
+  if (root.length !== 3 || (past === undefined && present === undefined)) return null; // quadriliteral roots: not covered
   const r = root.map(canonicalRadical) as [string, string, string];
   if (r[0] === "ا") r[0] = "ء"; // a root never starts with a long vowel: it's a hamza
   if (r[2] === "ا") return null; // final ا could be و، ي or ء
@@ -34,7 +35,7 @@ export function conjugate(root: string[], form: VerbForm, past: string, present:
   if (!cls) return null;
 
   let templates: Parts | null;
-  if (form === "I") templates = formOneTemplates(r, cls, formOneVowels(r, cls, past, present));
+  if (form === "I") templates = present ? formOneTemplates(r, cls, formOneVowels(r, cls, past ?? "", present)) : null;
   else if (r[1] === "ا" && SHOWS_MIDDLE.includes(form)) templates = null;
   else templates = derivedTemplates(form, cls);
   if (!templates) return null;
@@ -49,7 +50,7 @@ export function conjugate(root: string[], form: VerbForm, past: string, present:
   const verified =
     out.past !== undefined &&
     out.pres !== undefined &&
-    skeleton(out.past) === skeleton(past) &&
-    skeleton(out.pres) === skeleton(present);
+    (past === undefined || skeleton(out.past) === skeleton(past)) &&
+    (present === undefined || skeleton(out.pres) === skeleton(present));
   return verified ? out : null;
 }

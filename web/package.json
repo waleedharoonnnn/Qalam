@@ -1,5 +1,6 @@
 {
   "name": "web",
+  "license": "GPL-3.0-or-later",
   "private": true,
   "version": "0.1.0",
   "engines": {
@@ -12,7 +13,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "eval": "tsx --env-file=.env.local scripts/eval.ts",
-    "prefill": "tsx --env-file=.env.local scripts/prefill.ts"
+    "prefill": "tsx --env-file=.env.local scripts/prefill.ts",
+    "build:quran": "tsx scripts/build-quran.ts",
+    "build:msa": "tsx scripts/build-msa.ts"
   },
   "dependencies": {
     "@upstash/ratelimit": "^2.2.4",

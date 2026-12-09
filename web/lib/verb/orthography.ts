@@ -43,8 +43,8 @@ function hamzaSeat(cs: Cluster[], i: number): string {
 function cleanup(word: string): string {
   return word
     .replace(/أَأْ/g, "آ") // آمَنَ
-    .replace(/إِ[أئ]ْ/g, "إِي") // إِيمَان
-    .replace(/أُ[أؤ]ْ/g, "أُو") // أُومِنَ
+    .replace(/إِ[أئ]\u0652/g, "إِي") // إِيمَان
+    .replace(/أُ[أؤ]\u0652/g, "أُو") // أُومِنَ
     .replace(new RegExp(`${KASRA}و${SUKUN}`, "g"), `${KASRA}ي`) // إِيجَاد (from إِوْجَاد)
     .replace(new RegExp(`${DAMMA}و${SUKUN}`, "g"), `${DAMMA}و`) // يُوجِدُ: long ū needs no sukun
     .replace(new RegExp(`${KASRA}ي${SUKUN}`, "g"), `${KASRA}ي`)

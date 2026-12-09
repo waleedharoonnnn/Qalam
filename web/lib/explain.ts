@@ -1,12 +1,15 @@
 import { analyzeSentence, analyzeWord, nullIfInvalid, reverseLookup, translateWord } from "./ai";
 import { ctxHash, getCtx, getExplain, getFacts, saveCtx, saveExplain, saveFacts } from "./cache";
 import { mergeLayer1, splitLayer1 } from "./facts";
+import { msaWordFacts } from "./lexicon/msa";
+import { quranWord } from "./lexicon/quranFlow";
 import { hasArabic, normalizeArabic, resolveArabicType } from "./normalize";
 import type { PromptOptions } from "./prompts";
 import {
   Layer1,
   MAX_SENTENCE_WORDS,
   Sentence,
+  WordFacts,
   type Context,
   type ExplainRequest,
   type ExplainResponse,
@@ -34,14 +37,20 @@ export async function explain(req: ExplainRequest): Promise<ExplainResponse> {
 
 /**
  * Cheapest path first:
+ * 0. Quranic word found in the corpus: facts from data, the model only writes meanings.
  * 1. Known, unambiguous word (or no context): cached explanation, else translate cached facts.
+ *    MSA facts not yet cached are seeded from the dictionary when it has exactly one reading.
  * 2. Known ambiguous word with context: cached context-specific result.
  * 3. Full analysis, then cache facts and either the explanation or the context result.
  */
 async function explainWord(selection: string, context: Context, o: PromptOptions): Promise<Layer1> {
+  if (o.type === "quranic") {
+    const fromCorpus = await quranWord(selection, context, o);
+    if (fromCorpus) return fromCorpus;
+  }
   const norm = normalizeArabic(selection);
   const hasContext = Boolean(context.before || context.after);
-  const facts = (await getFacts(o.type, norm))?.word;
+  const facts = (await getFacts(o.type, norm))?.word ?? (await dictionaryFacts(selection, norm, o));
   const ambiguous = Boolean(facts && facts.alternatives.length > 0);
 
   if (facts && !(ambiguous && hasContext)) {
@@ -100,3 +109,12 @@ async function explainReverse(query: string, o: PromptOptions): Promise<Layer1> 
 }
 
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Dictionary facts for an MSA word with a single reading, cached like the model's facts. */
+async function dictionaryFacts(selection: string, norm: string, o: PromptOptions): Promise<WordFacts | undefined> {
+  if (o.type !== "msa") return undefined;
+  const parsed = WordFacts.safeParse(msaWordFacts(selection));
+  if (!parsed.success) return undefined;
+  await saveFacts(o.type, norm, { word: parsed.data });
+  return parsed.data;
+}
